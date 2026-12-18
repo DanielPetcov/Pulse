@@ -13,7 +13,7 @@ def get_db() -> sqlite3.Connection:
     DATABASE = current_app.config['DATABASE_URI']
 
     if db is None:
-        db = g._database = sqlite3.connect(DATABASE)
+        db = g._database = sqlite3.connect(DATABASE, timeout=10.0)
     return db
 
 def close_db():

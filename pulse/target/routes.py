@@ -3,6 +3,7 @@ from pydantic import ValidationError
 
 from . import bp, service
 from .models.target_create_model import TargetCreateModel
+from .models.target_update_model import TargetUpdateModel
 
 
 # --- Centralized Error Handlers for This Blueprint ---
@@ -52,6 +53,15 @@ def create_target():
     new_target = service.create_target(data)
     return jsonify(new_target.model_dump()), 201
 
+@bp.patch("/targets/<int:target_id>")
+def update_target(target_id: int):
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Invalid or missing JSON body"}), 400
+
+    data = TargetUpdateModel.model_validate(payload)
+    updated_target = service.update_target(target_id, data)
+    return jsonify(updated_target.model_dump()), 200
 
 @bp.delete("/targets/<int:target_id>")
 def delete_target(target_id: int):

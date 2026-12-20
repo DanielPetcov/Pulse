@@ -60,6 +60,32 @@ class TargetRepository:
             assert row is not None
             return row
 
+    def update(
+        self,
+        target_id: int,
+        name: str | None = None,
+        interval_seconds: int | None = None,
+        enabled: bool | None = None,
+    ) -> dict | None:
+        with self._conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                """
+                UPDATE targets
+                SET name = COALESCE(%(name)s, name),
+                    interval_seconds = COALESCE(%(interval_seconds)s, interval_seconds),
+                    enabled = COALESCE(%(enabled)s, enabled)
+                WHERE id = %(id)s
+                RETURNING id, name, url, interval_seconds, enabled
+                """,
+                {
+                    "id": target_id,
+                    "name": name,
+                    "interval_seconds": interval_seconds,
+                    "enabled": enabled,
+                },
+            )
+            return cur.fetchone()
+
 
     def delete(self, target_id: int) -> dict | None:
         with self._conn.cursor(row_factory=dict_row) as cur:

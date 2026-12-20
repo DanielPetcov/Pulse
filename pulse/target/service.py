@@ -1,21 +1,22 @@
 from pydantic import TypeAdapter
 
 from pulse.db import get_db
-from . import repository
+from .repository import TargetRepository
 from .models.target_create_model import TargetCreateModel
 from .models.target_return_model import TargetReturnModel
+from .models.target_update_model import TargetUpdateModel
 
 _targets_adapter = TypeAdapter(list[TargetReturnModel])
 
 
 def get_targets() -> list[TargetReturnModel]:
-    repo = repository.TargetRepository(get_db())
+    repo = TargetRepository(get_db())
     targets = repo.get_active()
     return _targets_adapter.validate_python(targets)
 
 
 def get_target(target_id: int) -> TargetReturnModel:
-    repo = repository.TargetRepository(get_db())
+    repo = TargetRepository(get_db())
     target = repo.get_one_active(target_id)
     if target is None:
         raise LookupError(f"Target {target_id} not found")
@@ -25,15 +26,26 @@ def get_target(target_id: int) -> TargetReturnModel:
 
 def create_target(data: TargetCreateModel) -> TargetReturnModel:
     conn = get_db()
-    repo = repository.TargetRepository(conn)
+    repo = TargetRepository(conn)
     target = repo.create(**data.model_dump())
+    conn.commit()
+    return TargetReturnModel.model_validate(target)
+
+
+def update_target(target_id: int, data: TargetUpdateModel) -> TargetReturnModel:
+    conn = get_db()
+    repo = TargetRepository(conn)
+    target = repo.update(target_id, **data.model_dump())
+    if target is None:
+        raise LookupError(f"Target {target_id} not found")
+
     conn.commit()
     return TargetReturnModel.model_validate(target)
 
 
 def delete_target(target_id: int) -> TargetReturnModel:
     conn = get_db()
-    repo = repository.TargetRepository(conn)
+    repo = TargetRepository(conn)
     target = repo.delete(target_id)
     if target is None:
         raise LookupError(f"Target {target_id} not found")

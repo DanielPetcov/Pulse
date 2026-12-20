@@ -27,12 +27,12 @@ Concepts: Python packages and imports, Flask blueprints per feature, app factory
   - Done when: `python run.py` starts and `/` renders.
 - [x] **0.2**: Create `requirements.txt` (flask, psycopg[binary], pydantic, python-dotenv), plus `.env.example` listing every variable without real values.
   - Done when: `pip install -r requirements.txt` in a fresh venv is enough to run the app.
-- [ ] **0.3**: Create feature folders `pulse/targets/` (routes, service, repository, schemas) and `pulse/web/`. Delete the `users` sandbox feature, or keep it in git history only.
+- [x] **0.3**: Create feature folders `pulse/targets/` (routes, service, repository, schemas) and `pulse/web/`. Delete the `users` sandbox feature, or keep it in git history only.
   - Done when: the tree matches "Code layout" in `CLAUDE.md`, and each feature registers its own blueprint in `create_app()`.
-- [ ] **0.4**: Run Postgres locally in a single container for now: `docker run -d --name pulse-db -e POSTGRES_PASSWORD=... -p 5432:5432 -v pulse-pg:/var/lib/postgresql/data postgres:17`.
+- [x] **0.4**: Run Postgres locally in a single container for now: `docker run -d --name pulse-db -e POSTGRES_PASSWORD=... -p 5432:5432 -v pulse-pg:/var/lib/postgresql/data postgres:17`.
   - Done when: `psql -h localhost -U postgres` connects.
   - Interview check: in `-p 5432:5432`, which side is the host? And why the `-v`?
-- [ ] **0.5**: Rewrite `pulse/db.py` for psycopg 3:
+- [x] **0.5**: Rewrite `pulse/db.py` for psycopg 3:
   - `get_db()` stores the connection in `g` and uses `row_factory=dict_row`.
   - `close_db(e=None)` takes the connection out of `g` with `g.pop` and closes it.
   - Register it with `app.teardown_appcontext`. Read `DATABASE_URL` from config.
@@ -56,8 +56,8 @@ index on check_results (target_id, checked_at desc)
 
 Concepts: image layers and caching, multi-stage builds, non-root user, `.dockerignore`, compose networks and service DNS, volumes, healthchecks, `depends_on: condition`.
 
-- [ ] **1.1**: Write `.dockerignore` (`.venv`, `.env`, `__pycache__`, `.git`, `instance/`).
-- [ ] **1.2**: Write a multi-stage `Dockerfile`: a builder stage installs the dependencies, and a slim runtime stage runs as a non-root user with `gunicorn -b 0.0.0.0:8000 "pulse:create_app()"`.
+- [x] **1.1**: Write `.dockerignore` (`.venv`, `.env`, `__pycache__`, `.git`, `instance/`).
+- [x] **1.2**: Write a multi-stage `Dockerfile`: a builder stage installs the dependencies, and a slim runtime stage runs as a non-root user with `gunicorn -b 0.0.0.0:8000 "pulse:create_app()"`.
   - Done when: `docker build -t pulse .` works and the image is under about 200 MB. Check with `docker images`.
 - [ ] **1.3**: Write `compose.yaml` with two services, `db` (postgres with a named volume and a `pg_isready` healthcheck) and `api` (built from `.`, `depends_on: db: condition: service_healthy`, env from `.env`, port `8000:8000`).
   - Done when: `docker compose up --build` gives a working `/`, and the data survives `docker compose down` (without `-v`).

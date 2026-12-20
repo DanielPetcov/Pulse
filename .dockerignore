@@ -1,0 +1,7 @@
+__pycache__
+.venv
+.vscode
+docs
+.env*
+.git*
+CLAUDE.md

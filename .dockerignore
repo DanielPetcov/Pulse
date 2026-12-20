@@ -1,7 +1,11 @@
-__pycache__
+**/__pycache__
+**/*.py[cod]
 .venv
 .vscode
 docs
+instance
 .env*
 .git*
 CLAUDE.md
+Dockerfile
+compose.yaml

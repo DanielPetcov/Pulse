@@ -1,27 +1,47 @@
-import sqlite3
-from flask import g, current_app
+import os
+import psycopg
+
 from pathlib import Path
+from flask import Flask, current_app, g
+from psycopg_pool import ConnectionPool
 
-BASE_DIR = Path(__file__).resolve().parent
+SCHEMA_PATH = Path(__file__).resolve().parent / "database" / "schema.pgsql"
 
-schema_path = BASE_DIR / "schema.sql"
-sql_script = schema_path.read_text("utf-8")
 
-def get_db() -> sqlite3.Connection:
-    db = getattr(g, '_database', None)
+def init_db(app: Flask) -> None:
+    dsn = app.config.get("DATABASE_URL") or os.environ.get("DATABASE_URL")
+    if not dsn:
+        raise RuntimeError("DATABASE_URL environment variable is not set")
 
-    DATABASE = current_app.config['DATABASE_URI']
+    pool = ConnectionPool(conninfo=dsn, min_size=1, max_size=10, open=True)
+    app.extensions["db_pool"] = pool
+    app.teardown_appcontext(close_db)
 
-    if db is None:
-        db = g._database = sqlite3.connect(DATABASE, timeout=10.0)
-    return db
+    @app.cli.command("init-db")
+    def init_db_command() -> None:
+        init_schema(app)
+        print("Database schema initialized.")
 
-def close_db():
-    db: sqlite3.Connection | None = getattr(g, '_database', None)
-    if db is not None:
-        db.close()
 
-def init_db():
-    db = get_db()
-    db.executescript(sql_script)
-    close_db()
+def init_schema(app: Flask) -> None:
+    pool: ConnectionPool = app.extensions["db_pool"]
+    sql = SCHEMA_PATH.read_text(encoding="utf-8")
+    with pool.connection() as conn:
+        conn.execute(sql)
+        conn.commit()
+
+
+def get_db() -> psycopg.Connection:
+    if "db" not in g:
+        pool: ConnectionPool = current_app.extensions["db_pool"]
+        g.db = pool.getconn()
+    return g.db
+
+
+def close_db(exc: BaseException | None = None) -> None:
+    conn: psycopg.Connection | None = g.pop("db", None)
+    if conn is not None:
+        if exc is not None:
+            conn.rollback()
+        pool: ConnectionPool = current_app.extensions["db_pool"]
+        pool.putconn(conn)

@@ -5,5 +5,11 @@
   "emmet.includeLanguages": {
     "jinja-html": "html"
   },
-  "python.terminal.useEnvFile": true
+  "python.terminal.useEnvFile": true,
+  "plpgsqlLanguageServer.host": "localhost",
+  "plpgsqlLanguageServer.port": 5432,
+  "plpgsqlLanguageServer.database": "postgres",
+  "plpgsqlLanguageServer.user": "postgres",
+  "plpgsqlLanguageServer.password": "daniel123",
+  "plpgsqlLanguageServer.definitionFiles": ["**/*.pgsql", "**/*.psql"]
 }

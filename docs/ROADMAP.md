@@ -78,7 +78,7 @@ Concepts: REST design, status codes (201/400/404/409/422), validation, separatio
 - [x] **2.4**: JSON error handlers for 404, 405 and 500, so the API never returns HTML errors.
 - [x] **2.5**: Set up pytest: a `tests/conftest.py` with an app fixture pointed at a test database, and a fixture that cleans the tables. Test happy paths and one error case per endpoint.
   - Done when: `pytest` passes locally against the compose database.
-- [ ] **2.6**: Add `ruff` (lint and format) with its config in `pyproject.toml`.
+- [x] **2.6**: Add `ruff` (lint and format) with its config in `pyproject.toml`.
   - Done when: `ruff check .` and `ruff format --check .` are clean.
 - [ ] **2.7**: Web UI: the index page lists the targets and has an add form, using `fetch` and the DOM API as in the sandbox.
 

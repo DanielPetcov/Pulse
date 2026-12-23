@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Create .env.test if missing
+        run: |
+          if [ ! -f .env.test ] && [ -f .env.example ]; then
+            cp .env.example .env.test
+          fi
+
+      - name: Run tests with Docker Compose
+        run: |
+          docker compose --profile test run --rm --build web-test
+
+      - name: Tear down containers and volumes
+        if: always()
+        run: |
+          docker compose --profile test down -v

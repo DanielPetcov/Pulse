@@ -3,6 +3,7 @@ from flask import Flask
 from pulse.config import DevelopmentConfig
 from pulse.db import init_db, init_schema
 
+
 def create_app(config_class=DevelopmentConfig) -> Flask:
 
     app = Flask(__name__, template_folder="web/templates")

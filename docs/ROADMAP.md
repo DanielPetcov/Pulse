@@ -76,7 +76,7 @@ Concepts: REST design, status codes (201/400/404/409/422), validation, separatio
 - [x] **2.3**: The `health` feature: `/healthz` always returns 200 (the process is alive), and `/readyz` runs `SELECT 1` (503 if the database is down).
   - Interview check: what's the difference between liveness and readiness, and who uses each one (Docker healthcheck, Kubernetes probes, load balancer)?
 - [x] **2.4**: JSON error handlers for 404, 405 and 500, so the API never returns HTML errors.
-- [ ] **2.5**: Set up pytest: a `tests/conftest.py` with an app fixture pointed at a test database, and a fixture that cleans the tables. Test happy paths and one error case per endpoint.
+- [x] **2.5**: Set up pytest: a `tests/conftest.py` with an app fixture pointed at a test database, and a fixture that cleans the tables. Test happy paths and one error case per endpoint.
   - Done when: `pytest` passes locally against the compose database.
 - [ ] **2.6**: Add `ruff` (lint and format) with its config in `pyproject.toml`.
   - Done when: `ruff check .` and `ruff format --check .` are clean.

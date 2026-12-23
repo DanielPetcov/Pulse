@@ -1,7 +1,7 @@
 import os
-import psycopg
-
 from pathlib import Path
+
+import psycopg
 from flask import Flask, current_app, g
 from psycopg_pool import ConnectionPool
 

@@ -1,9 +1,10 @@
-from flask import jsonify, current_app
+from flask import current_app, jsonify
 from psycopg.errors import OperationalError
 from psycopg_pool import PoolTimeout
 
 from . import bp
 from .service import get_one
+
 
 @bp.errorhandler(OperationalError)
 def handle_database_operational_error(err: OperationalError):

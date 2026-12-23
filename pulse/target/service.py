@@ -1,10 +1,11 @@
 from pydantic import TypeAdapter
 
 from pulse.db import get_db
-from .repository import TargetRepository
+
 from .models.target_create_model import TargetCreateModel
 from .models.target_return_model import TargetReturnModel
 from .models.target_update_model import TargetUpdateModel
+from .repository import TargetRepository
 
 _targets_adapter = TypeAdapter(list[TargetReturnModel])
 

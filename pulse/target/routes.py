@@ -1,11 +1,10 @@
 from flask import current_app, jsonify, request
-from pydantic import ValidationError
 from psycopg.errors import UniqueViolation
+from pydantic import ValidationError
 
 from . import bp, service
 from .models.target_create_model import TargetCreateModel
 from .models.target_update_model import TargetUpdateModel
-
 
 # --- Centralized Error Handlers for This Blueprint ---
 

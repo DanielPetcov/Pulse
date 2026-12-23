@@ -1,6 +1,7 @@
 import psycopg
 from psycopg.rows import dict_row
 
+
 class ReadyzRepository:
     def __init__(self, conn: psycopg.Connection) -> None:
         self._conn = conn

@@ -2,10 +2,10 @@ import pytest
 from dotenv import load_dotenv
 from psycopg_pool import ConnectionPool
 
-load_dotenv(".env.test", override=True)
-
-from pulse import create_app, config
+from pulse import config, create_app
 from pulse.db import get_db
+
+load_dotenv(".env.test", override=True)
 
 @pytest.fixture
 def app():

@@ -31,10 +31,10 @@ def init_schema(app: Flask) -> None:
         conn.commit()
 
 
-def get_db() -> psycopg.Connection:
+def get_db(timeout: float | None = None) -> psycopg.Connection:
     if "db" not in g:
         pool: ConnectionPool = current_app.extensions["db_pool"]
-        g.db = pool.getconn()
+        g.db = pool.getconn(timeout)
     return g.db
 
 

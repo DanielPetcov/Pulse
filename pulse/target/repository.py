@@ -10,7 +10,7 @@ class TargetRepository:
         with self._conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
                 """
-                SELECT id, name, url
+                SELECT id, name, url, interval_seconds, enabled
                 FROM targets
                 WHERE enabled = %(enabled)s
                 """,
@@ -22,7 +22,7 @@ class TargetRepository:
         with self._conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
                 """
-                SELECT id, name, url
+                SELECT id, name, url, interval_seconds, enabled
                 FROM targets
                 WHERE enabled = %(enabled)s AND id = %(id)s
                 """,
@@ -47,7 +47,7 @@ class TargetRepository:
                     COALESCE(%(interval_seconds)s, 30),
                     COALESCE(%(enabled)s, TRUE)
                 )
-                RETURNING id, name, url
+                RETURNING id, name, url, interval_seconds, enabled
                 """,
                 {
                     "name": name,
@@ -93,7 +93,7 @@ class TargetRepository:
                 """
                 DELETE FROM targets
                 WHERE id = %(id)s
-                RETURNING id, name, url
+                RETURNING id, name, url, interval_seconds, enabled
                 """,
                 {"id": target_id},
             )

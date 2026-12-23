@@ -62,7 +62,7 @@ Concepts: image layers and caching, multi-stage builds, non-root user, `.dockeri
 - [ ] **1.3**: Write `compose.yaml` with two services, `db` (postgres with a named volume and a `pg_isready` healthcheck) and `api` (built from `.`, `depends_on: db: condition: service_healthy`, env from `.env`, port `8000:8000`).
   - Done when: `docker compose up --build` gives a working `/`, and the data survives `docker compose down` (without `-v`).
   - Interview check: why does `api` reach the database at host `db` and not `localhost`?
-- [ ] **1.4**: Run migrations automatically. Pick one: an entrypoint script, or a one-shot `migrate` service in compose. Write down why you picked it.
+- [x] **1.4**: Run migrations automatically. Pick one: an entrypoint script, or a one-shot `migrate` service in compose. Write down why you picked it.
   - Done when: a fresh `docker compose down -v && docker compose up` produces working tables.
 - [ ] **1.5**: First README: what Pulse is, the architecture diagram, how to run it with compose.
   - Done when: someone else could clone the repo and run it in 2 commands.
@@ -71,11 +71,11 @@ Concepts: image layers and caching, multi-stage builds, non-root user, `.dockeri
 
 Concepts: REST design, status codes (201/400/404/409/422), validation, separation of layers, pytest fixtures, test database.
 
-- [ ] **2.1**: `POST /api/targets`: validate with pydantic (`HttpUrl`, name length, interval between 10 and 3600). Return 201 with the created target, and 409 for a duplicate URL (catch `psycopg.errors.UniqueViolation` in the service layer).
-- [ ] **2.2**: `GET /api/targets`, `GET /api/targets/<id>` (404 if missing), `DELETE /api/targets/<id>` (204), and `PATCH /api/targets/<id>` (enable/disable).
-- [ ] **2.3**: The `health` feature: `/healthz` always returns 200 (the process is alive), and `/readyz` runs `SELECT 1` (503 if the database is down).
+- [x] **2.1**: `POST /api/targets`: validate with pydantic (`HttpUrl`, name length, interval between 10 and 3600). Return 201 with the created target, and 409 for a duplicate URL (catch `psycopg.errors.UniqueViolation` in the service layer).
+- [x] **2.2**: `GET /api/targets`, `GET /api/targets/<id>` (404 if missing), `DELETE /api/targets/<id>` (204), and `PATCH /api/targets/<id>` (enable/disable).
+- [x] **2.3**: The `health` feature: `/healthz` always returns 200 (the process is alive), and `/readyz` runs `SELECT 1` (503 if the database is down).
   - Interview check: what's the difference between liveness and readiness, and who uses each one (Docker healthcheck, Kubernetes probes, load balancer)?
-- [ ] **2.4**: JSON error handlers for 404, 405 and 500, so the API never returns HTML errors.
+- [x] **2.4**: JSON error handlers for 404, 405 and 500, so the API never returns HTML errors.
 - [ ] **2.5**: Set up pytest: a `tests/conftest.py` with an app fixture pointed at a test database, and a fixture that cleans the tables. Test happy paths and one error case per endpoint.
   - Done when: `pytest` passes locally against the compose database.
 - [ ] **2.6**: Add `ruff` (lint and format) with its config in `pyproject.toml`.

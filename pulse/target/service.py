@@ -27,7 +27,7 @@ def get_target(target_id: int) -> TargetReturnModel:
 def create_target(data: TargetCreateModel) -> TargetReturnModel:
     conn = get_db()
     repo = TargetRepository(conn)
-    target = repo.create(**data.model_dump())
+    target = repo.create(**data.model_dump(mode="json"))
     conn.commit()
     return TargetReturnModel.model_validate(target)
 

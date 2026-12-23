@@ -1,4 +1,5 @@
 services:
+  # --- DEFAULT / PRODUCTION & DEV SERVICES ---
   web:
     build:
       context: .
@@ -33,6 +34,40 @@ services:
     networks:
       - pulse_net
     restart: unless-stopped
+
+  # --- TESTING SERVICES (Only start with --profile test) ---
+  web-test:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    profiles: ["test"]
+    environment:
+      FLASK_ENV: testing
+      DATABASE_URL: postgresql://postgres:testpassword@db-test:5432/pulse_test
+    depends_on:
+      db-test:
+        condition: service_healthy
+    networks:
+      - pulse_net
+    command: pytest
+
+  db-test:
+    image: postgres:15
+    profiles: ["test"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: testpassword
+      POSTGRES_DB: pulse_test
+    # Ephemeral RAM storage: no volume needed, fast execution, auto-wipes on stop
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d pulse_test"]
+      interval: 2s
+      timeout: 5s
+      retries: 5
+    networks:
+      - pulse_net
 
 volumes:
   postgres_data:

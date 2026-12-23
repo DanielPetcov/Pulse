@@ -1,5 +1,6 @@
 from flask import current_app, jsonify, request
 from pydantic import ValidationError
+from psycopg.errors import UniqueViolation
 
 from . import bp, service
 from .models.target_create_model import TargetCreateModel
@@ -12,6 +13,9 @@ from .models.target_update_model import TargetUpdateModel
 def handle_validation_error(err: ValidationError):
     return jsonify({"error": "Validation failed", "details": err.errors()}), 422
 
+@bp.errorhandler(UniqueViolation)
+def handle_unique_violation(err: UniqueViolation):
+    return jsonify({"error": "URL dublication", "details": str(err)}), 409
 
 @bp.errorhandler(LookupError)  # Or a custom NotFoundError raised by your service
 def handle_not_found(err: LookupError):

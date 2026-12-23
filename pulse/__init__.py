@@ -1,11 +1,9 @@
 from flask import Flask
-from dotenv import load_dotenv
 
 from pulse.config import DevelopmentConfig
 from pulse.db import init_db, init_schema
 
 def create_app(config_class=DevelopmentConfig) -> Flask:
-    load_dotenv()
 
     app = Flask(__name__, template_folder="web/templates")
     app.config.from_object(config_class)
@@ -18,5 +16,11 @@ def create_app(config_class=DevelopmentConfig) -> Flask:
 
     from .target import bp as target_bp
     app.register_blueprint(target_bp)
+
+    from .health.healthz import bp as healthz_bp
+    app.register_blueprint(healthz_bp)
+
+    from .health.readyz import bp as readyz_bp
+    app.register_blueprint(readyz_bp)
 
     return app

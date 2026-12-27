@@ -8,13 +8,16 @@ from .models.target_update_model import TargetUpdateModel
 
 # --- Centralized Error Handlers for This Blueprint ---
 
+
 @bp.errorhandler(ValidationError)
 def handle_validation_error(err: ValidationError):
     return jsonify({"error": "Validation failed", "details": err.errors()}), 422
 
+
 @bp.errorhandler(UniqueViolation)
 def handle_unique_violation(err: UniqueViolation):
     return jsonify({"error": "URL dublication", "details": str(err)}), 409
+
 
 @bp.errorhandler(LookupError)  # Or a custom NotFoundError raised by your service
 def handle_not_found(err: LookupError):
@@ -33,6 +36,7 @@ def handle_unexpected_error(err: Exception):
 
 
 # --- Routes ---
+
 
 @bp.get("/targets")
 def get_targets():
@@ -56,6 +60,7 @@ def create_target():
     new_target = service.create_target(data)
     return jsonify(new_target.model_dump()), 201
 
+
 @bp.patch("/targets/<int:target_id>")
 def update_target(target_id: int):
     payload = request.get_json(silent=True)
@@ -65,6 +70,7 @@ def update_target(target_id: int):
     data = TargetUpdateModel.model_validate(payload)
     updated_target = service.update_target(target_id, data)
     return jsonify(updated_target.model_dump()), 200
+
 
 @bp.delete("/targets/<int:target_id>")
 def delete_target(target_id: int):

@@ -86,7 +86,6 @@ class TargetRepository:
             )
             return cur.fetchone()
 
-
     def delete(self, target_id: int) -> dict | None:
         with self._conn.cursor(row_factory=dict_row) as cur:
             cur.execute(

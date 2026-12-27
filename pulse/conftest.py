@@ -7,6 +7,7 @@ from pulse.db import get_db
 
 load_dotenv(".env.test", override=True)
 
+
 @pytest.fixture
 def app():
     app = create_app(config.TestingConfig)
@@ -14,10 +15,12 @@ def app():
     pool: ConnectionPool = app.extensions["db_pool"]
     pool.close()
 
+
 @pytest.fixture
 def client(app):
     app.testing = True
     return app.test_client()
+
 
 @pytest.fixture(autouse=True)
 def clean_db(app):

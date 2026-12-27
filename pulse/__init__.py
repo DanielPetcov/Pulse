@@ -13,15 +13,19 @@ def create_app(config_class=DevelopmentConfig) -> Flask:
     init_schema(app)
 
     from .web import bp as web_bp
+
     app.register_blueprint(web_bp)
 
     from .target import bp as target_bp
+
     app.register_blueprint(target_bp)
 
     from .health.healthz import bp as healthz_bp
+
     app.register_blueprint(healthz_bp)
 
     from .health.readyz import bp as readyz_bp
+
     app.register_blueprint(readyz_bp)
 
     return app

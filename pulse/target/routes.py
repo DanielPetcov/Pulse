@@ -1,38 +1,33 @@
-from flask import current_app, jsonify, request
-from psycopg.errors import UniqueViolation
+from flask import jsonify, request
 from pydantic import ValidationError
 
 from . import bp, service
+from .errors import DuplicateTargetError, TargetNotFoundError
 from .models.target_create_model import TargetCreateModel
 from .models.target_update_model import TargetUpdateModel
 
-# --- Centralized Error Handlers for This Blueprint ---
+# --- Error handlers for this blueprint (404/405/500 are in pulse/errors.py) ---
+
 
 @bp.errorhandler(ValidationError)
 def handle_validation_error(err: ValidationError):
-    return jsonify({"error": "Validation failed", "details": err.errors()}), 422
-
-@bp.errorhandler(UniqueViolation)
-def handle_unique_violation(err: UniqueViolation):
-    return jsonify({"error": "URL dublication", "details": str(err)}), 409
-
-@bp.errorhandler(LookupError)  # Or a custom NotFoundError raised by your service
-def handle_not_found(err: LookupError):
-    return jsonify({"error": str(err) or "Target not found"}), 404
+    # The context can hold exception objects, which are not JSON serializable.
+    details = err.errors(include_url=False, include_context=False)
+    return jsonify({"error": "Validation failed", "details": details}), 422
 
 
-@bp.errorhandler(ValueError)  # e.g., duplicate target / business rule violation
-def handle_value_error(err: ValueError):
-    return jsonify({"error": str(err)}), 400
+@bp.errorhandler(DuplicateTargetError)
+def handle_duplicate_target(err: DuplicateTargetError):
+    return jsonify({"error": str(err)}), 409
 
 
-@bp.errorhandler(Exception)
-def handle_unexpected_error(err: Exception):
-    current_app.logger.exception("Unhandled error in targets blueprint")
-    return jsonify({"error": "Internal server error"}), 500
+@bp.errorhandler(TargetNotFoundError)
+def handle_target_not_found(err: TargetNotFoundError):
+    return jsonify({"error": str(err)}), 404
 
 
 # --- Routes ---
+
 
 @bp.get("/targets")
 def get_targets():
@@ -56,6 +51,7 @@ def create_target():
     new_target = service.create_target(data)
     return jsonify(new_target.model_dump()), 201
 
+
 @bp.patch("/targets/<int:target_id>")
 def update_target(target_id: int):
     payload = request.get_json(silent=True)
@@ -65,6 +61,7 @@ def update_target(target_id: int):
     data = TargetUpdateModel.model_validate(payload)
     updated_target = service.update_target(target_id, data)
     return jsonify(updated_target.model_dump()), 200
+
 
 @bp.delete("/targets/<int:target_id>")
 def delete_target(target_id: int):

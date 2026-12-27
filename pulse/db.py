@@ -1,4 +1,3 @@
-import os
 from pathlib import Path
 
 import psycopg
@@ -9,11 +8,18 @@ SCHEMA_PATH = Path(__file__).resolve().parent / "database" / "schema.pgsql"
 
 
 def init_db(app: Flask) -> None:
-    dsn = app.config.get("DATABASE_URL") or os.environ.get("DATABASE_URL")
+    dsn = app.config.get("DATABASE_URL")
     if not dsn:
-        raise RuntimeError("DATABASE_URL environment variable is not set")
+        raise RuntimeError("DATABASE_URL is not configured")
 
-    pool = ConnectionPool(conninfo=dsn, min_size=1, max_size=10, open=True)
+    pool = ConnectionPool(
+        conninfo=dsn,
+        min_size=1,
+        max_size=10,
+        open=True,
+        # Replace connections that died, for example after a Postgres restart.
+        check=ConnectionPool.check_connection,
+    )
     app.extensions["db_pool"] = pool
     app.teardown_appcontext(close_db)
 

@@ -6,27 +6,26 @@ class TargetRepository:
     def __init__(self, conn: psycopg.Connection) -> None:
         self._conn = conn
 
-    def get_active(self) -> list[dict]:
+    def get_all(self) -> list[dict]:
         with self._conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
                 """
                 SELECT id, name, url, interval_seconds, enabled
                 FROM targets
-                WHERE enabled = %(enabled)s
-                """,
-                {"enabled": True},
+                ORDER BY id
+                """
             )
             return cur.fetchall()
 
-    def get_one_active(self, target_id: int) -> dict | None:
+    def get_one(self, target_id: int) -> dict | None:
         with self._conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
                 """
                 SELECT id, name, url, interval_seconds, enabled
                 FROM targets
-                WHERE enabled = %(enabled)s AND id = %(id)s
+                WHERE id = %(id)s
                 """,
-                {"enabled": True, "id": target_id},
+                {"id": target_id},
             )
             return cur.fetchone()
 
@@ -85,7 +84,6 @@ class TargetRepository:
                 },
             )
             return cur.fetchone()
-
 
     def delete(self, target_id: int) -> dict | None:
         with self._conn.cursor(row_factory=dict_row) as cur:

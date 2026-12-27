@@ -4,10 +4,11 @@ from psycopg_pool import ConnectionPool
 
 from pulse import config, create_app
 from pulse.db import get_db
+from pulse.migrate import migrate
 
 
 @pytest.fixture(scope="session", autouse=True)
-def require_test_database():
+def test_database():
     """The tests truncate tables, so never let them touch a real database."""
     dsn = config.TestingConfig.DATABASE_URL
     if not dsn:
@@ -17,6 +18,7 @@ def require_test_database():
         pytest.exit(
             f"Refusing to run: database '{dbname}' must end in '_test'", returncode=2
         )
+    migrate(dsn)
 
 
 @pytest.fixture

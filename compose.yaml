@@ -14,9 +14,25 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     networks:
       - pulse_net
     restart: unless-stopped
+
+  # Runs once and exits. The app only starts if the migrations succeeded.
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: python -m pulse.migrate
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - pulse_net
 
   db:
     image: postgres:15

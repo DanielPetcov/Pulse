@@ -1,10 +1,6 @@
-from pathlib import Path
-
 import psycopg
 from flask import Flask, current_app, g
 from psycopg_pool import ConnectionPool
-
-SCHEMA_PATH = Path(__file__).resolve().parent / "database" / "schema.pgsql"
 
 
 def init_db(app: Flask) -> None:
@@ -22,19 +18,6 @@ def init_db(app: Flask) -> None:
     )
     app.extensions["db_pool"] = pool
     app.teardown_appcontext(close_db)
-
-    @app.cli.command("init-db")
-    def init_db_command() -> None:
-        init_schema(app)
-        print("Database schema initialized.")
-
-
-def init_schema(app: Flask) -> None:
-    pool: ConnectionPool = app.extensions["db_pool"]
-    sql = SCHEMA_PATH.read_text(encoding="utf-8")
-    with pool.connection() as conn:
-        conn.execute(sql)
-        conn.commit()
 
 
 def get_db(timeout: float | None = None) -> psycopg.Connection:

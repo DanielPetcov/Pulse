@@ -37,7 +37,7 @@ Concepts: Python packages and imports, Flask blueprints per feature, app factory
   - `close_db(e=None)` takes the connection out of `g` with `g.pop` and closes it.
   - Register it with `app.teardown_appcontext`. Read `DATABASE_URL` from config.
   - Done when: two queries in one request work, and repositories never call `.close()`.
-- [ ] **0.6**: Migrations: create `migrations/001_init.sql` (schema below) and a tiny `python -m pulse.migrate` (or `flask db-migrate`) command. It applies the files in order and records them in a `schema_migrations` table.
+- [x] **0.6**: Migrations: create `migrations/001_init.sql` (schema below) and a tiny `python -m pulse.migrate` (or `flask db-migrate`) command. It applies the files in order and records them in a `schema_migrations` table.
   - Done when: running it twice is harmless, and `\dt` shows `targets`, `check_results` and `schema_migrations`.
 
 Schema for `001_init.sql`:
@@ -59,12 +59,12 @@ Concepts: image layers and caching, multi-stage builds, non-root user, `.dockeri
 - [x] **1.1**: Write `.dockerignore` (`.venv`, `.env`, `__pycache__`, `.git`, `instance/`).
 - [x] **1.2**: Write a multi-stage `Dockerfile`: a builder stage installs the dependencies, and a slim runtime stage runs as a non-root user with `gunicorn -b 0.0.0.0:8000 "pulse:create_app()"`.
   - Done when: `docker build -t pulse .` works and the image is under about 200 MB. Check with `docker images`.
-- [ ] **1.3**: Write `compose.yaml` with two services, `db` (postgres with a named volume and a `pg_isready` healthcheck) and `api` (built from `.`, `depends_on: db: condition: service_healthy`, env from `.env`, port `8000:8000`).
+- [x] **1.3**: Write `compose.yaml` with two services, `db` (postgres with a named volume and a `pg_isready` healthcheck) and `api` (built from `.`, `depends_on: db: condition: service_healthy`, env from `.env`, port `8000:8000`).
   - Done when: `docker compose up --build` gives a working `/`, and the data survives `docker compose down` (without `-v`).
   - Interview check: why does `api` reach the database at host `db` and not `localhost`?
 - [x] **1.4**: Run migrations automatically. Pick one: an entrypoint script, or a one-shot `migrate` service in compose. Write down why you picked it.
   - Done when: a fresh `docker compose down -v && docker compose up` produces working tables.
-- [ ] **1.5**: First README: what Pulse is, the architecture diagram, how to run it with compose.
+- [x] **1.5**: First README: what Pulse is, the architecture diagram, how to run it with compose.
   - Done when: someone else could clone the repo and run it in 2 commands.
 
 ## Phase 2: Core API and tests (Week 2, Dec 21)
@@ -189,3 +189,6 @@ Concepts: Pod, Deployment, Service, ConfigMap, Secret, probes, rolling update, `
 - 2026-12-18: planning: CLAUDE.md and ROADMAP.md created
 - 2026-12-27: 2.3, 2.4, 2.5 repaired after an audit: `/healthz` returned 500, API errors were HTML, static files were 404, disabled targets disappeared from the API, an empty PATCH returned 500, tests could truncate the dev database. Tests went from 6 to 17
 - 2026-12-28: decisions: Kubernetes (Phase 10) cut to meet the Dec 30 deadline; public access limited to the owner's IP
+- 2026-12-28: step 1 repairs committed, PR #1 opened
+- 2026-12-28: 0.6, 1.3, 1.4, 1.5: numbered migrations with `python -m pulse.migrate`, run by a one-shot `migrate` service in compose. Chosen over an entrypoint script because it runs once instead of once per app container, and a failed migration stops the app from starting. First README
+- 2026-12-28: 3.2, 3.3, 3.4: lint, test and image publishing written; tick them once they have run on GitHub

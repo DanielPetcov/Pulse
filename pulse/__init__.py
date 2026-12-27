@@ -2,15 +2,20 @@ from flask import Flask
 
 from pulse.config import DevelopmentConfig
 from pulse.db import init_db, init_schema
+from pulse.errors import register_error_handlers
 
 
 def create_app(config_class=DevelopmentConfig) -> Flask:
-
-    app = Flask(__name__, template_folder="web/templates")
+    app = Flask(
+        __name__,
+        template_folder="web/templates",
+        static_folder="web/static",
+    )
     app.config.from_object(config_class)
 
     init_db(app)
     init_schema(app)
+    register_error_handlers(app)
 
     from .web import bp as web_bp
 

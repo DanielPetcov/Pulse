@@ -1,6 +1,8 @@
+from flask import jsonify
+
 from . import bp
 
 
-@bp.get("/")
+@bp.get("")
 def get_health():
-    return 200
+    return jsonify({"status": "ok"}), 200

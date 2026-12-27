@@ -86,7 +86,7 @@ Concepts: REST design, status codes (201/400/404/409/422), validation, separatio
 
 Concepts: workflow triggers, jobs and steps, service containers, caching, secrets, image tags (commit SHA versus `latest`), registries.
 
-- [ ] **3.1**: Push the repository to GitHub and set up a branch workflow: work on feature branches and merge to `main` through pull requests.
+- [x] **3.1**: Push the repository to GitHub and set up a branch workflow: work on feature branches and merge to `main` through pull requests.
 - [ ] **3.2**: `.github/workflows/ci.yml`, job `test`: checkout, setup-python with pip cache, ruff, then pytest against a `postgres` service container.
   - Done when: a PR shows a green check, and a deliberately failing test turns it red.
 - [ ] **3.3**: Job `build`, which runs on `main` only and needs `test`: build the image and push it to GHCR, tagged with `sha-<short>` and `latest`. Use the Docker layer cache.
@@ -119,7 +119,7 @@ Concepts: aggregation, `GROUP BY`, `FILTER`, `percentile_cont`, window functions
 Concepts: IAM users and roles, regions and AZs, VPC, subnets, internet gateway, security groups, EC2, SSH keys, budgets.
 
 - [ ] **6.1**: Create the AWS account and lock it down: MFA on root, an IAM admin user, and a **billing budget alert at $5**.
-- [ ] **6.2**: Click through the setup by hand once: launch a t3.micro EC2 instance in the default VPC, with a security group allowing 22 from your IP only and 80/8000 from anywhere.
+- [ ] **6.2**: Click through the setup by hand once: launch a t3.micro EC2 instance in the default VPC, with a security group allowing 22 and the web port from your IP only. The IP is a variable, because it can change.
 - [ ] **6.3**: SSH in, install Docker, copy `compose.yaml`, pull the image from GHCR, and run it.
   - Done when: Pulse responds on the instance's public IP.
 - [ ] **6.4**: Write down every manual step in `docs/notes.md`. That list is what Terraform and Ansible will replace.
@@ -157,7 +157,7 @@ Concepts: metric types (counter, gauge, histogram), labels and cardinality, scra
 - [ ] **9.4**: A dashboard showing uptime per target, latency p95, API request rate and error rate, and worker loop duration.
 - [ ] **9.5**: One alert rule, for example "target down for 2 minutes" or "worker hasn't checked in for 2 minutes", routed through Grafana alerting or Alertmanager.
 
-## Phase 10: Kubernetes (Week 4, Jan 6–7)
+## Phase 10: Kubernetes (cut from the Dec 30 scope, possible later addition)
 
 Concepts: Pod, Deployment, Service, ConfigMap, Secret, probes, rolling update, `kubectl` debugging.
 
@@ -187,3 +187,5 @@ Concepts: Pod, Deployment, Service, ConfigMap, Secret, probes, rolling update, `
 
 - 2026-12-17: sandbox: Flask layered structure, users API, first 4 commits
 - 2026-12-18: planning: CLAUDE.md and ROADMAP.md created
+- 2026-12-27: 2.3, 2.4, 2.5 repaired after an audit: `/healthz` returned 500, API errors were HTML, static files were 404, disabled targets disappeared from the API, an empty PATCH returned 500, tests could truncate the dev database. Tests went from 6 to 17
+- 2026-12-28: decisions: Kubernetes (Phase 10) cut to meet the Dec 30 deadline; public access limited to the owner's IP

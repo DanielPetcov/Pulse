@@ -90,3 +90,45 @@ def test_delete_target(client: FlaskClient):
     # Confirm it no longer exists
     get_res = client.get(f"/api/targets/{target_id}")
     assert get_res.status_code == 404
+
+
+def test_create_duplicate_url_conflicts(client: FlaskClient):
+    payload = {"name": "First", "url": "https://example.com"}
+    assert client.post("/api/targets", json=payload).status_code == 201
+
+    response = client.post("/api/targets", json=payload)
+
+    assert response.status_code == 409
+    assert "already exists" in response.get_json()["error"]
+    # The failed insert must not leave the connection in a broken transaction
+    assert len(client.get("/api/targets").get_json()) == 1
+
+
+def test_interval_limits(client: FlaskClient):
+    for interval, expected in [(9, 422), (10, 201), (3600, 201), (3601, 422)]:
+        response = client.post(
+            "/api/targets",
+            json={
+                "name": "Limits",
+                "url": f"https://example.com/{interval}",
+                "interval_seconds": interval,
+            },
+        )
+        assert response.status_code == expected
+
+
+def test_empty_patch_is_a_validation_error(client: FlaskClient):
+    response = client.patch("/api/targets/1", json={})
+
+    assert response.status_code == 422
+
+
+def test_disabled_target_stays_visible_and_can_be_reenabled(client: FlaskClient):
+    client.post("/api/targets", json={"name": "Site", "url": "https://a.com"})
+    client.patch("/api/targets/1", json={"enabled": False})
+
+    assert client.get("/api/targets/1").get_json()["enabled"] is False
+    assert len(client.get("/api/targets").get_json()) == 1
+
+    response = client.patch("/api/targets/1", json={"enabled": True})
+    assert response.get_json()["enabled"] is True

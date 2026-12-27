@@ -43,7 +43,7 @@ services:
     profiles: ["test"]
     environment:
       FLASK_ENV: testing
-      DATABASE_URL: postgresql://postgres:testpassword@db-test:5432/pulse_test
+      TEST_DATABASE_URL: postgresql://postgres:testpassword@db-test:5432/pulse_test
     depends_on:
       db-test:
         condition: service_healthy

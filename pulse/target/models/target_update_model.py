@@ -2,8 +2,8 @@ from pydantic import BaseModel, Field, model_validator
 
 
 class TargetUpdateModel(BaseModel):
-    name: str | None = Field(default=None, min_length=1)
-    interval_seconds: int | None = Field(default=None, ge=5)
+    name: str | None = Field(default=None, min_length=1, max_length=500)
+    interval_seconds: int | None = Field(default=None, ge=10, le=3600)
     enabled: bool | None = None
 
     @model_validator(mode="after")

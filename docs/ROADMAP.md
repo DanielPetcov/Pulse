@@ -87,21 +87,21 @@ Concepts: REST design, status codes (201/400/404/409/422), validation, separatio
 Concepts: workflow triggers, jobs and steps, service containers, caching, secrets, image tags (commit SHA versus `latest`), registries.
 
 - [x] **3.1**: Push the repository to GitHub and set up a branch workflow: work on feature branches and merge to `main` through pull requests.
-- [ ] **3.2**: `.github/workflows/ci.yml`, job `test`: checkout, setup-python with pip cache, ruff, then pytest against a `postgres` service container.
+- [x] **3.2**: `.github/workflows/ci.yml`, job `test`: checkout, setup-python with pip cache, ruff, then pytest against a `postgres` service container.
   - Done when: a PR shows a green check, and a deliberately failing test turns it red.
-- [ ] **3.3**: Job `build`, which runs on `main` only and needs `test`: build the image and push it to GHCR, tagged with `sha-<short>` and `latest`. Use the Docker layer cache.
-- [ ] **3.4**: Add the CI badge to the README. **→ Milestone M2 (with 5.x): start applying.**
+- [x] **3.3**: Job `build`, which runs on `main` only and needs `test`: build the image and push it to GHCR, tagged with `sha-<short>` and `latest`. Use the Docker layer cache.
+- [x] **3.4**: Add the CI badge to the README. **→ Milestone M2 (with 5.x): start applying.**
 
 ## Phase 4: Worker (Week 2, Dec 23)
 
 Concepts: separate processes versus threads, concurrency for I/O (thread pool or asyncio), timeouts, graceful shutdown (SIGTERM), idempotency.
 
-- [ ] **4.1**: `pulse/worker/checker.py`: `check(url) -> CheckResult` uses httpx with a 5 s timeout and measures latency with `time.perf_counter()`. Timeouts and DNS failures become `ok=False` plus an `error` instead of crashing.
+- [x] **4.1**: `pulse/worker/checker.py`: `check(url) -> CheckResult` uses httpx with a 5 s timeout and measures latency with `time.perf_counter()`. Timeouts and DNS failures become `ok=False` plus an `error` instead of crashing.
   - Done when: unit tests cover a 200, a 500 and a timeout. Mock them with `respx` or a local test server.
-- [ ] **4.2**: `pulse/worker/__main__.py`, the loop: load enabled targets that are due, check them concurrently (`ThreadPoolExecutor`, capped at about 10), and batch-insert the results. Sleep until the next tick.
-- [ ] **4.3**: Graceful shutdown: catch SIGTERM and SIGINT, finish the current batch, then exit.
+- [x] **4.2**: `pulse/worker/__main__.py`, the loop: load enabled targets that are due, check them concurrently (`ThreadPoolExecutor`, capped at about 10), and batch-insert the results. Sleep until the next tick.
+- [x] **4.3**: Graceful shutdown: catch SIGTERM and SIGINT, finish the current batch, then exit.
   - Done when: `docker stop` exits in under 2 s without a stack trace.
-- [ ] **4.4**: Add a `worker` service to compose (same image, `command: python -m pulse.worker`).
+- [x] **4.4**: Add a `worker` service to compose (same image, `command: python -m pulse.worker`).
   - Done when: rows appear in `check_results` every 30 s for each target.
 
 ## Phase 5: Stats and SQL (Week 2, Dec 24)
@@ -192,3 +192,5 @@ Concepts: Pod, Deployment, Service, ConfigMap, Secret, probes, rolling update, `
 - 2026-12-28: step 1 repairs committed, PR #1 opened
 - 2026-12-28: 0.6, 1.3, 1.4, 1.5: numbered migrations with `python -m pulse.migrate`, run by a one-shot `migrate` service in compose. Chosen over an entrypoint script because it runs once instead of once per app container, and a failed migration stops the app from starting. First README
 - 2026-12-28: 3.2, 3.3, 3.4: lint, test and image publishing written; tick them once they have run on GitHub
+- 2026-12-28: 3.2, 3.3, 3.4: lint, test and build passed on `main`, image published to GHCR
+- 2026-12-28: 4.1–4.4: worker with concurrent checks and graceful shutdown. Added beyond the plan: private and internal addresses are refused (SSRF), and writes need `API_TOKEN`

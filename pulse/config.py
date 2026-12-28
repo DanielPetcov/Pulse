@@ -9,6 +9,7 @@ class Config:
     TESTING = False
     DEBUG = False
     DATABASE_URL = os.environ.get("DATABASE_URL")
+    API_TOKEN = os.environ.get("API_TOKEN")
 
 
 class DevelopmentConfig(Config):
@@ -18,6 +19,7 @@ class DevelopmentConfig(Config):
 class TestingConfig(Config):
     TESTING = True
     DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
+    API_TOKEN = "test-token"
 
 
 class ProductionConfig(Config):

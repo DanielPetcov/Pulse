@@ -4,7 +4,7 @@
 
 Pulse is a small uptime monitoring service. You register URLs, a worker checks them on a schedule, and the API reports uptime and latency. It is a DevOps portfolio project, so the app is small on purpose and most of the work is in how it is built, tested, deployed and monitored.
 
-**Status:** the targets API, migrations and CI work. The worker, stats, monitoring and AWS deployment are in progress; see the [roadmap](docs/ROADMAP.md).
+**Status:** the targets API, the worker, migrations and CI work. Stats, monitoring and AWS deployment are in progress; see the [roadmap](docs/ROADMAP.md).
 
 ## Architecture
 
@@ -12,8 +12,8 @@ Pulse is a small uptime monitoring service. You register URLs, a worker checks t
 flowchart LR
     client[Client] -->|HTTP| api[Pulse API<br/>Flask + gunicorn]
     api --> db[(Postgres)]
-    worker[Worker<br/><i>planned</i>] -.-> db
-    worker -.->|checks| sites[Monitored sites]
+    worker[Worker] --> db
+    worker -->|checks| sites[Monitored sites]
     prometheus[Prometheus<br/><i>planned</i>] -.->|scrapes| api
     prometheus -.->|scrapes| worker
     grafana[Grafana<br/><i>planned</i>] -.-> prometheus
@@ -30,7 +30,11 @@ docker compose up --build
 
 Then open <http://localhost:8000>. Migrations run automatically before the app starts.
 
+The worker checks every enabled target at its own interval. It follows redirects, gives up after 5 seconds, and refuses private and internal addresses, so Pulse can't be used to reach its own network.
+
 ## API
+
+Reading is open. Adding, changing and deleting targets needs the `API_TOKEN` from `.env`.
 
 | Method | Path | Description |
 |---|---|---|
@@ -44,6 +48,7 @@ Then open <http://localhost:8000>. Migrations run automatically before the app s
 
 ```bash
 curl -X POST http://localhost:8000/api/targets \
+  -H "Authorization: Bearer $API_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"name": "Example", "url": "https://example.com", "interval_seconds": 60}'
 ```

@@ -20,6 +20,23 @@ services:
       - pulse_net
     restart: unless-stopped
 
+  # Checks the targets. Same image as web, different command.
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: python -m pulse.worker
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - pulse_net
+    # Enough time to finish the current batch: checks time out after 5 seconds
+    stop_grace_period: 15s
+    restart: unless-stopped
+
   # Runs once and exits. The app only starts if the migrations succeeded.
   migrate:
     build:

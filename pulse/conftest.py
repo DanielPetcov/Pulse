@@ -31,6 +31,14 @@ def app():
 
 @pytest.fixture
 def client(app):
+    """A client that sends the API token with every request."""
+    client = app.test_client()
+    client.environ_base["HTTP_AUTHORIZATION"] = f"Bearer {app.config['API_TOKEN']}"
+    return client
+
+
+@pytest.fixture
+def anonymous_client(app):
     return app.test_client()
 
 

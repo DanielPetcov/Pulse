@@ -1,0 +1,56 @@
+# Run with: docker compose run --rm --no-deps --entrypoint promtool prometheus \
+#             test rules /etc/prometheus/alerts_test.yml
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 15s
+
+tests:
+  - name: a target that stays down fires after 2 minutes, a short outage does not
+    interval: 15s
+    input_series:
+      - series: 'pulse_probe_up{target="Down"}'
+        values: "1 0x20"
+      - series: 'pulse_probe_up{target="Blip"}'
+        values: "1 0x3 1x20"
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: TargetDown
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: TargetDown
+        exp_alerts:
+          - exp_labels: { severity: warning, target: Down }
+            exp_annotations:
+              summary: Down has been down for more than 2 minutes
+
+  - name: an unreachable process fires
+    interval: 15s
+    input_series:
+      - series: 'up{job="worker"}'
+        values: "0x20"
+      - series: 'up{job="api"}'
+        values: "1x20"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: PulseProcessDown
+        exp_alerts:
+          - exp_labels: { severity: critical, job: worker }
+            exp_annotations:
+              summary: Prometheus can't reach the Pulse worker
+
+  - name: a worker that stops looping fires
+    interval: 15s
+    input_series:
+      - series: pulse_worker_last_loop_timestamp_seconds
+        values: "0 15 30 45 60 60x20"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: WorkerStalled
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: WorkerStalled
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations:
+              summary: The worker hasn't finished a loop for more than 2 minutes

@@ -25,6 +25,11 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
 
+      - name: Test the alert rules
+        run: >
+          docker compose run --rm --no-deps --entrypoint promtool prometheus
+          test rules /etc/prometheus/alerts_test.yml
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10

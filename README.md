@@ -4,7 +4,7 @@
 
 Pulse is a small uptime monitoring service. You register URLs, a worker checks them on a schedule, and the API reports uptime and latency. It is a DevOps portfolio project, so the app is small on purpose and most of the work is in how it is built, tested, deployed and monitored.
 
-**Status:** the API, worker, stats, web page, migrations and CI work. Monitoring and AWS deployment are in progress; see the [roadmap](docs/ROADMAP.md).
+**Status:** the app, CI and monitoring work. The AWS deployment is in progress; see the [roadmap](docs/ROADMAP.md).
 
 ## Architecture
 
@@ -14,9 +14,9 @@ flowchart LR
     api --> db[(Postgres)]
     worker[Worker] --> db
     worker -->|checks| sites[Monitored sites]
-    prometheus[Prometheus<br/><i>planned</i>] -.->|scrapes| api
-    prometheus -.->|scrapes| worker
-    grafana[Grafana<br/><i>planned</i>] -.-> prometheus
+    prometheus[Prometheus] -->|scrapes /metrics| api
+    prometheus -->|scrapes /metrics| worker
+    grafana[Grafana] --> prometheus
 ```
 
 ## Run it
@@ -70,6 +70,21 @@ ruff format .
 ```
 
 To change the database schema, add the next numbered file to `migrations/`, for example `002_add_column.sql`. Never edit a migration that has already been applied.
+
+## Monitoring
+
+`docker compose up` also starts Prometheus and Grafana. Both listen only on this machine.
+
+- **Grafana**, <http://localhost:3000>: log in as `admin` with `GRAFANA_PASSWORD` from `.env`. The Pulse dashboard shows target status, uptime, latency, API traffic and errors, and worker activity.
+- **Prometheus**, <http://localhost:9090>: the metrics and the state of the alerts.
+
+| Alert | Fires when |
+|---|---|
+| `TargetDown` | A target has been down for 2 minutes |
+| `PulseProcessDown` | Prometheus can't reach the API or the worker for 2 minutes |
+| `WorkerStalled` | The worker runs but hasn't finished a loop for 2 minutes |
+
+Alerts are visible in Prometheus and Grafana. They are not sent anywhere yet. The rules have their own tests in `monitoring/prometheus/alerts_test.yml`, which run in CI.
 
 ## Data retention
 

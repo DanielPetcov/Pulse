@@ -3,14 +3,17 @@
 import logging
 import signal
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 import httpx
 import psycopg
+from prometheus_client import start_http_server
 from psycopg_pool import ConnectionPool
 
 from pulse.config import Config
 
+from . import metrics
 from .checker import check, create_client
 from .repository import WorkerRepository
 
@@ -25,15 +28,21 @@ def run_once(
 ) -> int:
     """Check every target that is due and return how many there were."""
     with pool.connection() as conn:
-        targets = WorkerRepository(conn).get_due_targets()
+        enabled = WorkerRepository(conn).get_enabled_targets()
+    metrics.forget_missing(enabled)
+    targets = [target for target in enabled if target["due"]]
     if not targets:
         return 0
 
     # No database connection is held while waiting for the websites.
+    start = time.perf_counter()
     checks = executor.map(lambda target: check(client, target["url"]), targets)
     results = [
         (target["id"], result) for target, result in zip(targets, checks, strict=True)
     ]
+    metrics.LOOP_DURATION.set(time.perf_counter() - start)
+    for target, (_, result) in zip(targets, results, strict=True):
+        metrics.record_check(target, result)
 
     with pool.connection() as conn:
         WorkerRepository(conn).save_results(results)
@@ -76,10 +85,12 @@ def main() -> None:
         ThreadPoolExecutor(max_workers=MAX_CONCURRENT_CHECKS) as executor,
         create_client() as client,
     ):
-        logger.info("Worker started")
+        start_http_server(metrics.PORT)
+        logger.info("Worker started, metrics on port %s", metrics.PORT)
         while not stop.is_set():
             try:
                 run_once(pool, executor, client)
+                metrics.LAST_LOOP.set_to_current_time()
             except psycopg.OperationalError as err:
                 logger.warning("Database unavailable, retrying: %s", err)
             stop.wait(TICK_SECONDS)

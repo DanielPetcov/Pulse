@@ -8,12 +8,19 @@ class WorkerRepository:
     def __init__(self, conn: psycopg.Connection) -> None:
         self._conn = conn
 
-    def get_due_targets(self) -> list[dict]:
-        """Enabled targets never checked, or last checked an interval ago."""
+    def get_enabled_targets(self) -> list[dict]:
+        """Enabled targets. "due" means never checked, or an interval ago."""
         with self._conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
                 """
-                SELECT t.id, t.url
+                SELECT
+                    t.id,
+                    t.name,
+                    t.url,
+                    last.checked_at IS NULL
+                        OR last.checked_at
+                            <= NOW() - make_interval(secs => t.interval_seconds)
+                        AS due
                 FROM targets t
                 LEFT JOIN LATERAL (
                     SELECT checked_at
@@ -23,11 +30,6 @@ class WorkerRepository:
                     LIMIT 1
                 ) last ON TRUE
                 WHERE t.enabled
-                  AND (
-                    last.checked_at IS NULL
-                    OR last.checked_at
-                        <= NOW() - make_interval(secs => t.interval_seconds)
-                  )
                 ORDER BY t.id
                 """
             )

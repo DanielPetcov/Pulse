@@ -1,0 +1,27 @@
+groups:
+  - name: pulse
+    rules:
+      - alert: TargetDown
+        expr: pulse_probe_up == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.target }} has been down for more than 2 minutes"
+
+      # No metrics at all: the process is stopped or unreachable
+      - alert: PulseProcessDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prometheus can't reach the Pulse {{ $labels.job }}"
+
+      # The process runs but does no work, for example without a database
+      - alert: WorkerStalled
+        expr: time() - pulse_worker_last_loop_timestamp_seconds > 120
+        labels:
+          severity: critical
+        annotations:
+          summary: "The worker hasn't finished a loop for more than 2 minutes"

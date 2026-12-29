@@ -1,29 +1,16 @@
 from flask import jsonify, request
-from pydantic import ValidationError
 
 from . import bp, service
-from .errors import DuplicateTargetError, TargetNotFoundError
+from .errors import DuplicateTargetError
 from .models.target_create_model import TargetCreateModel
 from .models.target_update_model import TargetUpdateModel
 
-# --- Error handlers for this blueprint (404/405/500 are in pulse/errors.py) ---
-
-
-@bp.errorhandler(ValidationError)
-def handle_validation_error(err: ValidationError):
-    # The context can hold exception objects, which are not JSON serializable.
-    details = err.errors(include_url=False, include_context=False)
-    return jsonify({"error": "Validation failed", "details": details}), 422
+# --- Error handlers for this blueprint (shared ones are in pulse/errors.py) ---
 
 
 @bp.errorhandler(DuplicateTargetError)
 def handle_duplicate_target(err: DuplicateTargetError):
     return jsonify({"error": str(err)}), 409
-
-
-@bp.errorhandler(TargetNotFoundError)
-def handle_target_not_found(err: TargetNotFoundError):
-    return jsonify({"error": str(err)}), 404
 
 
 # --- Routes ---

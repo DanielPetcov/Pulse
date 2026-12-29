@@ -4,7 +4,7 @@
 
 Pulse is a small uptime monitoring service. You register URLs, a worker checks them on a schedule, and the API reports uptime and latency. It is a DevOps portfolio project, so the app is small on purpose and most of the work is in how it is built, tested, deployed and monitored.
 
-**Status:** the targets API, the worker, migrations and CI work. Stats, monitoring and AWS deployment are in progress; see the [roadmap](docs/ROADMAP.md).
+**Status:** the API, worker, stats, web page, migrations and CI work. Monitoring and AWS deployment are in progress; see the [roadmap](docs/ROADMAP.md).
 
 ## Architecture
 
@@ -43,8 +43,13 @@ Reading is open. Adding, changing and deleting targets needs the `API_TOKEN` fro
 | `GET` | `/api/targets/<id>` | Get one target |
 | `PATCH` | `/api/targets/<id>` | Change the name, interval or enabled state |
 | `DELETE` | `/api/targets/<id>` | Delete a target |
+| `GET` | `/api/targets/stats` | Uptime and latency of all targets |
+| `GET` | `/api/targets/<id>/stats` | Uptime, average and p95 latency, last status |
+| `GET` | `/api/targets/<id>/checks` | Latest checks, newest first (`?limit=50`, up to 500) |
 | `GET` | `/healthz` | Liveness: the process is running |
 | `GET` | `/readyz` | Readiness: the database is reachable |
+
+Stats cover the last 24 hours. Use `?window=1h`, `24h` or `7d` to change that.
 
 ```bash
 curl -X POST http://localhost:8000/api/targets \
@@ -65,6 +70,10 @@ ruff format .
 ```
 
 To change the database schema, add the next numbered file to `migrations/`, for example `002_add_column.sql`. Never edit a migration that has already been applied.
+
+## Data retention
+
+`scripts/cleanup.sh` deletes check results older than 7 days. Set `RETENTION_DAYS` to change that, and run it daily from cron.
 
 ## CI
 

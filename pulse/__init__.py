@@ -24,6 +24,10 @@ def create_app(config_class=DevelopmentConfig) -> Flask:
 
     app.register_blueprint(target_bp)
 
+    from .checks import bp as checks_bp
+
+    app.register_blueprint(checks_bp)
+
     from .health.healthz import bp as healthz_bp
 
     app.register_blueprint(healthz_bp)

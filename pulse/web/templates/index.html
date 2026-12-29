@@ -3,11 +3,57 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="stylesheet" href="{{url_for('static', filename='style.css')}}" />
-    <script defer src="{{url_for('static', filename='main.js')}}"></script>
-    <title>HomePage</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+    <script defer src="{{ url_for('static', filename='main.js') }}"></script>
+    <title>Pulse</title>
   </head>
   <body>
-    <h1>This is the homepage</h1>
+    <main>
+      <h1>Pulse</h1>
+      <p class="muted">Uptime and latency over the last 24 hours.</p>
+
+      <p id="message" role="status" hidden></p>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Status</th>
+              <th>Target</th>
+              <th>Uptime</th>
+              <th>Average</th>
+              <th>p95</th>
+              <th>Last check</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="targets"></tbody>
+        </table>
+      </div>
+
+      <section class="card">
+        <h2>Add a target</h2>
+        <form id="add-form">
+          <label for="name">Name</label>
+          <input id="name" type="text" required maxlength="500" />
+
+          <label for="url">URL</label>
+          <input id="url" type="url" required placeholder="https://example.com" />
+
+          <label for="interval">Check every (seconds)</label>
+          <input id="interval" type="number" required min="10" max="3600" value="30" />
+
+          <button type="submit">Add target</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <label for="token">API token</label>
+        <input id="token" type="password" autocomplete="off" />
+        <small>
+          Needed to add, change or delete targets. Kept only until you close this tab.
+        </small>
+      </section>
+    </main>
   </body>
 </html>

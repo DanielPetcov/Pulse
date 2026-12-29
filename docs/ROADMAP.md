@@ -80,7 +80,7 @@ Concepts: REST design, status codes (201/400/404/409/422), validation, separatio
   - Done when: `pytest` passes locally against the compose database.
 - [x] **2.6**: Add `ruff` (lint and format) with its config in `pyproject.toml`.
   - Done when: `ruff check .` and `ruff format --check .` are clean.
-- [ ] **2.7**: Web UI: the index page lists the targets and has an add form, using `fetch` and the DOM API as in the sandbox.
+- [x] **2.7**: Web UI: the index page lists the targets and has an add form, using `fetch` and the DOM API as in the sandbox.
 
 ## Phase 3: CI with GitHub Actions (Week 2, Dec 22)
 
@@ -108,11 +108,11 @@ Concepts: separate processes versus threads, concurrency for I/O (thread pool or
 
 Concepts: aggregation, `GROUP BY`, `FILTER`, `percentile_cont`, window functions, `EXPLAIN ANALYZE`, indexes, transactions.
 
-- [ ] **5.1**: `GET /api/targets/<id>/stats?window=24h`: uptime % (`avg(ok::int)`), average and p95 latency (`percentile_cont(0.95) within group`), check count, last status and last checked time. Use a single query.
-- [ ] **5.2**: `GET /api/targets/<id>/checks?limit=50`: the most recent results, newest first.
-- [ ] **5.3**: `GET /api/targets/stats`: a summary for all targets in one query (JOIN plus GROUP BY, without one query per target).
-- [ ] **5.4**: Run `EXPLAIN ANALYZE` on the stats query with and without the `(target_id, checked_at desc)` index, using about 100k fake rows (`generate_series`). Paste the numbers into `docs/notes.md`.
-- [ ] **5.5**: Retention: `migrations/` plus a `scripts/cleanup.sh` that deletes results older than 7 days, run from cron or a systemd timer. This ties into the Week 1 Linux practice.
+- [x] **5.1**: `GET /api/targets/<id>/stats?window=24h`: uptime % (`avg(ok::int)`), average and p95 latency (`percentile_cont(0.95) within group`), check count, last status and last checked time. Use a single query.
+- [x] **5.2**: `GET /api/targets/<id>/checks?limit=50`: the most recent results, newest first.
+- [x] **5.3**: `GET /api/targets/stats`: a summary for all targets in one query (JOIN plus GROUP BY, without one query per target).
+- [x] **5.4**: Run `EXPLAIN ANALYZE` on the stats query with and without the `(target_id, checked_at desc)` index, using about 100k fake rows (`generate_series`). Paste the numbers into `docs/notes.md`.
+- [x] **5.5**: Retention: `migrations/` plus a `scripts/cleanup.sh` that deletes results older than 7 days, run from cron or a systemd timer. This ties into the Week 1 Linux practice.
 
 ## Phase 6: Manual AWS deployment (end of Week 2, Dec 24–27 light days)
 
@@ -194,3 +194,4 @@ Concepts: Pod, Deployment, Service, ConfigMap, Secret, probes, rolling update, `
 - 2026-12-28: 3.2, 3.3, 3.4: lint, test and image publishing written; tick them once they have run on GitHub
 - 2026-12-28: 3.2, 3.3, 3.4: lint, test and build passed on `main`, image published to GHCR
 - 2026-12-28: 4.1–4.4: worker with concurrent checks and graceful shutdown. Added beyond the plan: private and internal addresses are refused (SSRF), and writes need `API_TOKEN`
+- 2026-12-29: 5.1–5.5, 2.7: stats and history endpoints, index measurements in `docs/notes.md`, `scripts/cleanup.sh` (scheduled later by Ansible), web page

@@ -44,7 +44,7 @@ body {
 /* Centered container for small websites */
 main,
 .container {
-  max-width: 760px;
+  max-width: 960px;
   margin: 0 auto;
 }
 
@@ -138,6 +138,7 @@ label {
 }
 
 input[type="text"],
+input[type="url"],
 input[type="email"],
 input[type="password"],
 input[type="number"],
@@ -271,14 +272,38 @@ pre code {
   border-radius: var(--radius-pill);
 }
 
+.badge.up {
+  color: #0b5a2b;
+  background-color: #d8f3e2;
+  border-color: #a9dfbf;
+}
+
+.badge.down {
+  color: #8a1c1c;
+  background-color: #fbe0e0;
+  border-color: #f1b5b5;
+}
+
 /* =========================================
-   6. User entry
+   7. Targets page
    ========================================= */
-.user-entry {
-  margin: 1em 0;
-  background-color: var(--accent);
-  color: var(--bg-subtle);
-  padding: 0.5em 1em;
-  border-radius: 1em;
-  max-width: 300px;
+.table-scroll {
+  overflow-x: auto;
+}
+
+.table-scroll td {
+  white-space: nowrap;
+}
+
+button.small {
+  padding: 0.25rem 0.7rem;
+  font-size: 0.85rem;
+}
+
+#message.error {
+  color: #8a1c1c;
+}
+
+.card > h2 {
+  margin-top: 0;
 }

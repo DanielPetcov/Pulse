@@ -1,0 +1,127 @@
+# Prepares the server and starts Pulse. Safe to run again at any time.
+#   cd infra/ansible
+#   ansible-playbook -i "$(terraform -chdir=../terraform/server output -raw public_ip)," playbook.yml
+- name: Set up the Pulse server
+  hosts: all
+  become: true
+  vars:
+    app_dir: /opt/pulse
+    repo_dir: "{{ playbook_dir }}/../.."
+    # Passwords are generated on the first run and kept here (not in git)
+    secrets_dir: "{{ playbook_dir }}/secrets"
+    postgres_password: "{{ lookup('ansible.builtin.password', secrets_dir ~ '/postgres_password', length=32, chars=['ascii_letters', 'digits']) }}"
+    api_token: "{{ lookup('ansible.builtin.password', secrets_dir ~ '/api_token', length=48, chars=['ascii_letters', 'digits']) }}"
+    grafana_password: "{{ lookup('ansible.builtin.password', secrets_dir ~ '/grafana_password', length=24, chars=['ascii_letters', 'digits']) }}"
+
+  tasks:
+    - name: Wait until the server has finished its first boot
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+      failed_when: false
+
+    - name: Install Docker
+      ansible.builtin.apt:
+        name: [docker.io, docker-compose-v2]
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Limit the size of container logs, so they can't fill the disk
+      ansible.builtin.copy:
+        dest: /etc/docker/daemon.json
+        content: |
+          {
+            "log-driver": "json-file",
+            "log-opts": { "max-size": "10m", "max-file": "3" }
+          }
+        mode: "0644"
+      register: docker_config
+
+    - name: Start Docker, now and on every boot
+      ansible.builtin.systemd_service:
+        name: docker
+        state: "{{ 'restarted' if docker_config.changed else 'started' }}"
+        enabled: true
+
+    - name: Create the app directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ app_dir }}"
+        - "{{ app_dir }}/scripts"
+
+    - name: Copy the compose files
+      ansible.builtin.copy:
+        src: "{{ repo_dir }}/{{ item }}"
+        dest: "{{ app_dir }}/{{ item }}"
+        mode: "0644"
+      loop: [compose.yaml, compose.prod.yaml]
+
+    - name: Copy the scripts
+      ansible.builtin.copy:
+        src: "{{ repo_dir }}/scripts/"
+        dest: "{{ app_dir }}/scripts/"
+        mode: "0755"
+
+    - name: Copy the monitoring configuration
+      ansible.builtin.copy:
+        src: "{{ repo_dir }}/monitoring/"
+        dest: "{{ app_dir }}/monitoring/"
+        mode: "0644"
+        directory_mode: "0755"
+      notify: Restart monitoring
+
+    # Deployments change the tag, so running this playbook must not reset it
+    - name: Find the deployed version
+      ansible.builtin.command: sed -n 's/^PULSE_TAG=//p' {{ app_dir }}/.env
+      register: deployed
+      changed_when: false
+      failed_when: false
+
+    - name: Write the settings and passwords
+      ansible.builtin.template:
+        src: env.j2
+        dest: "{{ app_dir }}/.env"
+        mode: "0600"
+      vars:
+        pulse_tag: "{{ deployed.stdout | default('', true) | trim or 'latest' }}"
+      no_log: true
+
+    - name: Start Pulse
+      community.docker.docker_compose_v2:
+        project_src: "{{ app_dir }}"
+        files: [compose.yaml, compose.prod.yaml]
+      register: started
+      # The migrate container runs and exits every time. That alone is not a
+      # change; migrations that are already applied are skipped.
+      changed_when: >-
+        started.actions | default([])
+        | rejectattr('id', 'search', 'migrate') | list | length > 0
+
+    - name: Delete old check results every night
+      ansible.builtin.cron:
+        name: pulse-cleanup
+        cron_file: pulse
+        user: root
+        hour: "3"
+        minute: "15"
+        job: "{{ app_dir }}/scripts/cleanup.sh 2>&1 | logger -t pulse-cleanup"
+
+    - name: Restart monitoring if its configuration changed
+      ansible.builtin.meta: flush_handlers
+
+    - name: Check that Pulse is ready
+      ansible.builtin.uri:
+        url: http://localhost/readyz
+      register: ready
+      until: ready.status == 200
+      retries: 30
+      delay: 2
+
+  handlers:
+    - name: Restart monitoring
+      ansible.builtin.command:
+        cmd: docker compose restart prometheus grafana
+        chdir: "{{ app_dir }}"
+      changed_when: true

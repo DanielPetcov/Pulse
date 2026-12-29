@@ -129,21 +129,21 @@ Concepts: IAM users and roles, regions and AZs, VPC, subnets, internet gateway, 
 
 Concepts: providers, resources, data sources, variables and outputs, state (local versus an S3 backend), `plan`/`apply`/`destroy`, modules.
 
-- [ ] **7.1**: `infra/terraform/`: provider, VPC, public subnet, internet gateway, route table, security group, key pair and EC2 instance. Variables for region, instance type and your IP; outputs for the public IP.
+- [x] **7.1**: `infra/terraform/`: provider, VPC, public subnet, internet gateway, route table, security group, key pair and EC2 instance. Variables for region, instance type and your IP; outputs for the public IP.
 - [ ] **7.2**: Remote state in an S3 bucket with state locking.
 - [ ] **7.3**: `destroy` and `apply` twice, and confirm everything comes back identical.
   - Done when: one command creates the full infrastructure from nothing.
-- [ ] **7.4** (stretch): A CI job that runs `terraform fmt -check` and `terraform validate` on PRs.
+- [x] **7.4** (stretch): A CI job that runs `terraform fmt -check` and `terraform validate` on PRs.
 
 ## Phase 8: Ansible and continuous deployment (Week 3, Dec 31–Jan 2)
 
 Concepts: inventory, playbooks, roles, idempotency, templates, secrets, SSH from CI, deployment strategies.
 
-- [ ] **8.1**: `infra/ansible/`: a playbook that installs Docker, creates the app user, templates `.env` and `compose.yaml`, and runs `docker compose up -d`.
+- [x] **8.1**: `infra/ansible/`: a playbook that installs Docker, creates the app user, templates `.env` and `compose.yaml`, and runs `docker compose up -d`.
   - Done when: running it twice reports `changed=0` the second time.
 - [ ] **8.2**: A CD job in GitHub Actions: on `main` after `build`, SSH to the instance (key stored in secrets), pull the new image tag and restart. Check `/readyz` afterwards and fail the job if it isn't ready.
   - Done when: a push to `main` updates the live app with no manual step. **→ Milestone M3.**
-- [ ] **8.3**: Document rollback: how to redeploy the previous `sha-` tag.
+- [x] **8.3**: Document rollback: how to redeploy the previous `sha-` tag.
 - [ ] **8.4**: Draw the architecture diagram (app plus infrastructure plus pipeline) for the README.
 
 ## Phase 9: Observability (Week 4, Jan 4–5)
@@ -172,6 +172,16 @@ Concepts: Pod, Deployment, Service, ConfigMap, Secret, probes, rolling update, `
 - [ ] **11.2**: Final README: features, architecture diagram, how to run it locally, CI/CD flow, infrastructure, monitoring screenshots, design decisions and trade-offs, and a note on how AI was used.
 - [ ] **11.3**: Practice explaining the project in 2 minutes and in 10 minutes.
 
+## Phase 12: Performance and limits (replaces the AWS deployment)
+
+Concepts: throughput versus latency, percentiles, saturation, bottlenecks, capacity planning.
+
+- [ ] **12.1**: API load test: find the request rate where latency or errors become unacceptable, with fixed CPU and memory limits, so the results can be repeated.
+- [ ] **12.2**: Worker capacity: how many targets can be checked on time, with fast targets and with targets that time out.
+- [ ] **12.3**: Database growth: how the stats query behaves with millions of check results.
+- [ ] **12.4**: Find the bottleneck of each limit, fix what is worth fixing, and measure again.
+- [ ] **12.5**: Write the method, results and limits in `docs/performance.md`.
+
 ## Stretch ideas (only if time allows)
 
 - Several worker replicas without double-checking targets: `SELECT ... FOR UPDATE SKIP LOCKED`, a good system-design talking point.
@@ -196,3 +206,5 @@ Concepts: Pod, Deployment, Service, ConfigMap, Secret, probes, rolling update, `
 - 2026-12-28: 4.1–4.4: worker with concurrent checks and graceful shutdown. Added beyond the plan: private and internal addresses are refused (SSRF), and writes need `API_TOKEN`
 - 2026-12-29: 5.1–5.5, 2.7: stats and history endpoints, index measurements in `docs/notes.md`, `scripts/cleanup.sh` (scheduled later by Ansible), web page
 - 2026-12-29: 9.1–9.4: API and worker metrics, Prometheus, Grafana dashboard. 9.5: three tested alert rules work, but notifications are not routed anywhere yet, so it stays open
+- 2026-12-30: decision: no AWS, because the account has no free credits. Phase 6, 7.2, 7.3 and 8.2 are cut
+- 2026-12-30: 7.1, 7.4, 8.1, 8.3: Terraform is written, validated in CI and planned against AWS, but never applied. Ansible, deployment, rollback and a reboot are tested on a temporary server in a container

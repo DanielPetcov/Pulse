@@ -1,0 +1,53 @@
+name: Infrastructure
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - infra/**
+      - monitoring/**
+      - scripts/**
+      - compose*.yaml
+      - .github/workflows/infrastructure.yaml
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.17.3"
+
+      - run: terraform fmt -check -recursive infra/terraform
+
+      # Checks the code only. No AWS account is involved.
+      - name: Validate
+        run: |
+          for dir in bootstrap server; do
+            terraform -chdir=infra/terraform/$dir init -backend=false -input=false
+            terraform -chdir=infra/terraform/$dir validate
+          done
+
+  ansible:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - run: pip install ansible==15.1.0
+
+      # Uses the image of the commit this pull request is based on
+      - name: Install Pulse on a temporary server
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: DEPLOY_TAG="sha-${BASE_SHA::7}" ./infra/ansible/test/run.sh

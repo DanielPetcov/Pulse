@@ -1,0 +1,18 @@
+# Production changes on top of compose.yaml: run the published image instead of
+# building it, and listen on port 80. The server's .env sets COMPOSE_FILE, so
+# plain `docker compose` commands there use both files.
+x-image: &image
+  build: !reset null
+  image: ghcr.io/danielpetcov/pulse:${PULSE_TAG:?set the image tag}
+
+services:
+  web:
+    <<: *image
+    ports: !override
+      - "80:8000"
+
+  migrate:
+    <<: *image
+
+  worker:
+    <<: *image

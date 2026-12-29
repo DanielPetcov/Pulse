@@ -4,7 +4,7 @@
 
 Pulse is a small uptime monitoring service. You register URLs, a worker checks them on a schedule, and the API reports uptime and latency. It is a DevOps portfolio project, so the app is small on purpose and most of the work is in how it is built, tested, deployed and monitored.
 
-**Status:** the app, CI and monitoring work. The AWS deployment is in progress; see the [roadmap](docs/ROADMAP.md).
+**Status:** the app, CI, monitoring and server setup work. The AWS part is written but was never applied, because of the cost; see [Infrastructure](#infrastructure).
 
 ## Architecture
 
@@ -85,6 +85,62 @@ To change the database schema, add the next numbered file to `migrations/`, for 
 | `WorkerStalled` | The worker runs but hasn't finished a loop for 2 minutes |
 
 Alerts are visible in Prometheus and Grafana. They are not sent anywhere yet. The rules have their own tests in `monitoring/prometheus/alerts_test.yml`, which run in CI.
+
+## Infrastructure
+
+The design is one AWS server: Terraform creates it, and Ansible sets it up.
+
+**What was really tested:**
+
+| Part | Tested how |
+|---|---|
+| Terraform | `validate` in CI, and `plan` against a real AWS account. **Never applied**, because the server would cost about $23 a month. |
+| Ansible and `deploy.sh` | Run for real in CI on a temporary Ubuntu server in a container: installation, a second run without changes, a deployment and a reboot |
+| Deploying from GitHub Actions | The AWS role for it is written, but there is no deploy job, because there is no server |
+
+To repeat the server test, with any published version:
+
+```bash
+DEPLOY_TAG=sha-<commit> ./infra/ansible/test/run.sh
+```
+
+| Path | What it does |
+|---|---|
+| `infra/terraform/bootstrap` | State bucket and cost alert. Run once and keep. |
+| `infra/terraform/server` | Network, firewall, server, and the role GitHub Actions uses to deploy |
+| `infra/ansible` | Installs Docker, writes the settings, starts Pulse, schedules the cleanup |
+| `scripts/deploy.sh` | Switches the server to another version, and back if it doesn't become ready |
+
+You need Terraform, Ansible and an AWS login. In both Terraform folders, first copy each `.example` file to the same name without `.example` and fill it in.
+
+```bash
+terraform -chdir=infra/terraform/bootstrap init
+terraform -chdir=infra/terraform/bootstrap apply
+
+terraform -chdir=infra/terraform/server init -backend-config=backend.hcl
+terraform -chdir=infra/terraform/server apply
+
+cd infra/ansible
+ansible-playbook -i "$(terraform -chdir=../terraform/server output -raw public_ip)," playbook.yml
+```
+
+The server costs money while it exists. This deletes it, **including its database**:
+
+```bash
+terraform -chdir=infra/terraform/server destroy
+```
+
+To go back to an earlier version, run this on the server. It also happens automatically when a new version doesn't become ready. Migrations are not undone, so each one must also work with the previous version.
+
+```bash
+sudo /opt/pulse/scripts/deploy.sh sha-<older commit>
+```
+
+Only one IP address can reach the server. Prometheus and Grafana are not public at all; open them through SSH:
+
+```bash
+ssh -L 3000:localhost:3000 -L 9090:localhost:9090 ubuntu@<server IP>
+```
 
 ## Data retention
 

@@ -30,16 +30,20 @@ def add_target(pool, url, enabled=True, checked_seconds_ago=None):
     return target_id
 
 
-def test_only_enabled_targets_that_are_due(pool):
+def test_enabled_targets_and_which_are_due(pool):
     never_checked = add_target(pool, "https://new.test")
     overdue = add_target(pool, "https://old.test", checked_seconds_ago=31)
-    add_target(pool, "https://recent.test", checked_seconds_ago=20)
+    recent = add_target(pool, "https://recent.test", checked_seconds_ago=20)
     add_target(pool, "https://off.test", enabled=False)
 
     with pool.connection() as conn:
-        due = WorkerRepository(conn).get_due_targets()
+        targets = WorkerRepository(conn).get_enabled_targets()
 
-    assert [target["id"] for target in due] == [never_checked, overdue]
+    assert [(target["id"], target["due"]) for target in targets] == [
+        (never_checked, True),
+        (overdue, True),
+        (recent, False),
+    ]
 
 
 def test_run_once_saves_results_and_skips_deleted_targets(pool, monkeypatch):

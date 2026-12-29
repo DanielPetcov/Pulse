@@ -150,11 +150,11 @@ Concepts: inventory, playbooks, roles, idempotency, templates, secrets, SSH from
 
 Concepts: metric types (counter, gauge, histogram), labels and cardinality, scraping, PromQL, RED and USE methods, alerting.
 
-- [ ] **9.1**: API metrics with `prometheus_client`: a request counter and a latency histogram labeled by endpoint and status. Expose them at `/metrics`.
-- [ ] **9.2**: Worker metrics on their own port: `pulse_probe_up{target}`, a `pulse_probe_latency_seconds{target}` histogram, a `pulse_checks_total{result}` counter, and a gauge for the last loop's duration.
+- [x] **9.1**: API metrics with `prometheus_client`: a request counter and a latency histogram labeled by endpoint and status. Expose them at `/metrics`.
+- [x] **9.2**: Worker metrics on their own port: `pulse_probe_up{target}`, a `pulse_probe_latency_seconds{target}` histogram, a `pulse_checks_total{result}` counter, and a gauge for the last loop's duration.
   - Design note: the diagram has Prometheus scraping only the API. Scraping the worker as well avoids recomputing metrics from the database on every scrape.
-- [ ] **9.3**: Add `prometheus` (scrape config for api and worker) and `grafana` (provisioned datasource and dashboard JSON stored in the repository) to compose.
-- [ ] **9.4**: A dashboard showing uptime per target, latency p95, API request rate and error rate, and worker loop duration.
+- [x] **9.3**: Add `prometheus` (scrape config for api and worker) and `grafana` (provisioned datasource and dashboard JSON stored in the repository) to compose.
+- [x] **9.4**: A dashboard showing uptime per target, latency p95, API request rate and error rate, and worker loop duration.
 - [ ] **9.5**: One alert rule, for example "target down for 2 minutes" or "worker hasn't checked in for 2 minutes", routed through Grafana alerting or Alertmanager.
 
 ## Phase 10: Kubernetes (cut from the Dec 30 scope, possible later addition)
@@ -195,3 +195,4 @@ Concepts: Pod, Deployment, Service, ConfigMap, Secret, probes, rolling update, `
 - 2026-12-28: 3.2, 3.3, 3.4: lint, test and build passed on `main`, image published to GHCR
 - 2026-12-28: 4.1–4.4: worker with concurrent checks and graceful shutdown. Added beyond the plan: private and internal addresses are refused (SSRF), and writes need `API_TOKEN`
 - 2026-12-29: 5.1–5.5, 2.7: stats and history endpoints, index measurements in `docs/notes.md`, `scripts/cleanup.sh` (scheduled later by Ansible), web page
+- 2026-12-29: 9.1–9.4: API and worker metrics, Prometheus, Grafana dashboard. 9.5: three tested alert rules work, but notifications are not routed anywhere yet, so it stays open

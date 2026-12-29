@@ -3,6 +3,7 @@ from flask import Flask
 from pulse.config import DevelopmentConfig
 from pulse.db import init_db
 from pulse.errors import register_error_handlers
+from pulse.metrics import init_metrics
 
 
 def create_app(config_class=DevelopmentConfig) -> Flask:
@@ -15,6 +16,7 @@ def create_app(config_class=DevelopmentConfig) -> Flask:
 
     init_db(app)
     register_error_handlers(app)
+    init_metrics(app)
 
     from .web import bp as web_bp
 

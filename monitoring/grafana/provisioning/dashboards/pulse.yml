@@ -1,0 +1,9 @@
+apiVersion: 1
+providers:
+  - name: pulse
+    type: file
+    # The JSON file in the repository is the source. Changes made in Grafana
+    # can't be saved, so export them back into the file.
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/dashboards

@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pulse performance report</title>
+<meta name="claude:search" content="Performance report of Pulse, a small uptime monitoring service. Charts and diagrams show how many requests and checks it handles on 2 CPU threads, what the bottlenecks were, how they were fixed, and which limits remain. Deep green and white, with before and after charts. Also: load test results, benchmark, capacity report.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1815);--ink:light-dark(#10201c,#e8f0ec);--soft:light-dark(#52645e,#a3b5ae);--line:light-dark(#d5dedb,#29403a);--field:light-dark(#eef4f1,#12241f);--after:light-dark(#00594c,#cfe8a0);--before:light-dark(#f0604a,#ff7d69)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:700;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.6vw,52px);line-height:1.05;max-width:20ch}
+h2{font-size:clamp(26px,3.2vw,38px);max-width:26ch}
+h3{font-size:18px;margin-bottom:12px}
+p{margin:14px 0 0;max-width:68ch}
+a{color:inherit}
+code{font-size:.92em;overflow-wrap:anywhere}
+.band{padding:clamp(36px,5vw,72px) max(5vw,16px)}
+.in{max-width:1240px;margin:auto}
+.field{background:var(--field)}
+.hero{background:#00463c;color:#fff;--ink:#fff;--soft:#b9d2c9;--line:#2b6a5e;--after:#e6f5c8;--before:#ff8a76;--bg:#00463c}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,56px);margin-top:32px}
+.hero .two{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:center}header .two{margin:0}.wide{overflow-x:auto}.wide svg{min-width:460px}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+.big{font-size:clamp(26px,3vw,38px);display:block;font-variant-numeric:tabular-nums}
+.figs small,figcaption,.soft{color:var(--soft);font-size:14px;line-height:1.5}
+figure{margin:0}figcaption{margin-top:10px;max-width:64ch}
+svg{display:block;width:100%;overflow:visible}svg text{fill:var(--ink);font:13px Inter,system-ui,sans-serif}svg .s{fill:var(--soft)}svg .b{font-weight:600}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:0 max(5vw,16px)}
+nav div{display:flex;gap:26px;overflow-x:auto;max-width:1240px;margin:auto}
+nav a{flex:none;padding:13px 0;text-decoration:none;font-size:15px}nav a:hover{text-decoration:underline}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--before);outline-offset:3px}
+.row{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:4px 16px;align-items:center;margin:10px 0;font-size:15px}
+.bar{display:flex;align-items:center;gap:8px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar i{height:20px;border-radius:0 4px 4px 0;background:var(--after);flex:none}.bar .old{background:var(--before)}.bar .more{opacity:.45;margin-left:-6px}
+.key{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;margin:0 0 12px}.key b{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;background:var(--after);vertical-align:-1px}.key .old{background:var(--before)}
+ul{padding-left:1.2em;margin:16px 0 0;max-width:72ch}li{margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line)}
+details{margin-top:18px}summary{cursor:pointer;padding:10px 0;font-size:15px}
+pre{margin:14px 0 0;padding:16px;background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow-x:auto;font-size:14px;line-height:1.7}
+button{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--ink);background:none;color:inherit;cursor:pointer;margin-top:12px}
+@media(max-width:860px){.two,.hero .two{grid-template-columns:minmax(0,1fr)}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.row{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+
+<header class="band hero"><div class="in">
+  <div class="two">
+    <div>
+      <h1>The web page was the weakest part of Pulse</h1>
+      <p>I expected the worker that checks the sites to reach its limit first. Measuring showed it was one slow database query. After the fix, the page handles 20 requests per second in under 30 ms. Before, it was failing at 10.</p>
+      <p class="soft">Measured on 30 December 2026 with 2 CPU threads, 50 sites and a week of history (1 million checks).</p>
+    </div>
+    <figure>
+      <h3>Response time of the stats page, by load</h3>
+      <div class="key"><span><b class="old"></b>Before</span><span><b></b>After</span></div>
+      <svg id="hero" height="330" role="img" aria-label="Before the fix, 95th percentile response time rose from 218 ms at 2 requests per second to the 5 second timeout at 10. After it, the time stayed under 50 ms up to 20 requests per second."></svg>
+      <figcaption>95% of requests were at least this fast. Each step up the scale is ten times slower.</figcaption>
+    </figure>
+  </div>
+  <div class="figs">
+    <div><span class="big">4 → 20–33</span><small>requests per second for the stats page</small></div>
+    <div><span class="big">88 → 450</span><small>healthy sites checked per second</small></div>
+    <div><span class="big">2 → 10</span><small>dead sites checked per second</small></div>
+    <div><span class="big">2,100</span><small>sites checked every 30 seconds, at most 4.4 seconds late</small></div>
+  </div>
+</div></header>
+
+<nav aria-label="Sections"><div>
+  <a href="#query">Slow query</a><a href="#worker">Worker</a><a href="#growth">Growing data</a><a href="#mistake">My mistake</a><a href="#limits">Known limits</a><a href="#method">Method</a>
+</div></nav>
+
+<main>
+<section class="band" id="query"><div class="in">
+  <h2>The query sorted every site's checks together</h2>
+  <p>To calculate uptime for the last 24 hours, Postgres read the whole table and sorted about 144,000 rows on disk, for every visitor. Now it calculates one site at a time and finds everything it needs in the index.</p>
+  <div class="two">
+    <figure>
+      <h3>Before</h3>
+      <div class="wide" tabindex="0"><svg viewBox="-1 0 522 228" role="img" aria-label="Before: the whole table of 1 million checks is read, 144,000 rows are sorted together on disk, then turned into stats.">
+        <defs><marker id="a1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--ink)"/></marker></defs>
+        <g fill="var(--before)"><rect x="0" y="30" width="110" height="150" rx="6"/></g>
+        <g fill="none" stroke="var(--ink)" stroke-width="1.5"><rect x="205" y="60" width="125" height="90" rx="6"/><rect x="420" y="75" width="100" height="60" rx="6"/><path d="M112 105H201" marker-end="url(#a1)"/><path d="M332 105H416" marker-end="url(#a1)"/></g>
+        <g stroke="var(--bg)" stroke-width="2"><path d="M0 60H110M0 90H110M0 120H110M0 150H110"/></g>
+        <text x="55" y="202" text-anchor="middle">Whole table</text><text x="55" y="218" text-anchor="middle" class="s">1 million rows</text>
+        <text x="157" y="95" text-anchor="middle">reads all</text><text x="374" y="95" text-anchor="middle">groups</text>
+        <text x="267" y="100" text-anchor="middle" class="b">One big sort</text><text x="267" y="120" text-anchor="middle" class="s">144,000 rows, disk</text>
+        <text x="470" y="109" text-anchor="middle" class="b">Stats</text>
+      </svg></div>
+      <figcaption>The work grows with the whole history, even though the page needs only one day.</figcaption>
+    </figure>
+    <figure>
+      <h3>After</h3>
+      <div class="wide" tabindex="0"><svg viewBox="-1 0 522 228" role="img" aria-label="After: for each site, only the last 24 hours are read from the index and calculated separately. The table is not read.">
+        <defs><marker id="a2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--ink)"/></marker></defs>
+        <g fill="none" stroke="var(--line)" stroke-width="1.5"><rect x="0" y="30" width="110" height="40" rx="6"/><rect x="0" y="85" width="110" height="40" rx="6"/><rect x="0" y="140" width="110" height="40" rx="6"/></g>
+        <g fill="var(--after)"><rect x="0" y="30" width="24" height="40" rx="4"/><rect x="0" y="85" width="24" height="40" rx="4"/><rect x="0" y="140" width="24" height="40" rx="4"/></g>
+        <g fill="none" stroke="var(--ink)" stroke-width="1.5"><rect x="205" y="30" width="125" height="40" rx="6"/><rect x="205" y="85" width="125" height="40" rx="6"/><rect x="205" y="140" width="125" height="40" rx="6"/><rect x="420" y="75" width="100" height="60" rx="6"/><path d="M26 50H201" marker-end="url(#a2)"/><path d="M26 105H201" marker-end="url(#a2)"/><path d="M26 160H201" marker-end="url(#a2)"/><path d="M332 50L416 92" marker-end="url(#a2)"/><path d="M332 105H416" marker-end="url(#a2)"/><path d="M332 160L416 118" marker-end="url(#a2)"/></g>
+        <text x="55" y="202" text-anchor="middle">Index, by site</text><text x="55" y="218" text-anchor="middle" class="s">newest first</text>
+        <text x="157" y="43" text-anchor="middle">24 hours</text>
+        <text x="267" y="55" text-anchor="middle">Site 1</text><text x="267" y="110" text-anchor="middle">Site 2</text><text x="267" y="165" text-anchor="middle">Site 3 …</text>
+        <text x="470" y="109" text-anchor="middle" class="b">Stats</text>
+      </svg></div>
+      <figcaption>Each site needs a short slice of the index. The table itself is not read for the averages.</figcaption>
+    </figure>
+  </div>
+  <div class="two">
+    <div><h3>Last 24 hours</h3><div id="q24"></div></div>
+    <div><h3>Last 7 days</h3><div id="q7"></div></div>
+  </div>
+  <p>For the 24 hour view, neither change was enough alone. More memory for sorting made no real difference either. The larger index costs 9 MB more per million checks.</p>
+  <p><strong>Best case:</strong> Postgres can skip the table only for rows it has vacuumed since they were written, and these tests ran right after a vacuum. By default it waits for 20% new rows, so the migration lowers that to 2%.</p>
+</div></section>
+
+<section class="band field" id="worker"><div class="in">
+  <h2>The worker was waiting, not working</h2>
+  <p>A check mostly waits for the network. A dead site holds its place for the full 5 second timeout, so 10 places can finish only 10 ÷ 5 = 2 dead sites per second. The measurement matched exactly.</p>
+  <div class="two">
+    <figure><h3>Healthy sites checked per second</h3><div id="w1"></div><figcaption>By number of checks at once. With 100, two runs gave 630 and 760.</figcaption></figure>
+    <figure><h3>Latency Pulse reports for a site that answers in 100 ms</h3><div id="w2"></div><figcaption>With 200 checks at once, the delay comes from Pulse itself.</figcaption></figure>
+  </div>
+  <p><strong>An overloaded monitoring tool reports problems that don't exist.</strong> That is why the new default is 50 and not more. At 100 and 200, dead sites still go faster (20 and 39 per second), so <code>WORKER_CONCURRENCY</code> can be changed.</p>
+  <figure style="margin-top:36px">
+    <h3>How punctual it is: 2,000 healthy and 100 dead sites, checked every 30 seconds</h3>
+    <svg id="late" height="96" role="img" aria-label="Real interval between checks: 31.4 seconds median, 33.3 seconds for the slowest 5 percent, 34.4 seconds at worst, instead of 30."></svg>
+    <figcaption>Real time between two checks of the same site.</figcaption>
+  </figure>
+</div></section>
+
+<section class="band" id="growth"><div class="in">
+  <h2>Growing data is manageable, once Postgres has enough shared memory</h2>
+  <div class="two">
+    <figure>
+      <h3>Response time as the history grows</h3>
+      <svg id="grow" height="300" role="img" aria-label="Stats of all sites take 12 ms with 5 sites, 40 ms with 50 and 144 ms with 250. Stats of one site stay at 2 to 3 ms."></svg>
+      <figcaption>Each site has 7 days of checks. Median of 10 requests.</figcaption>
+    </figure>
+    <div>
+      <p style="margin-top:0">One site stays fast, because the index leads straight to its rows. The page with all sites grows with their number. The nightly cleanup keeps 7 days, so the table stops growing.</p>
+      <p><strong>A hidden problem appeared at 5 million checks.</strong> A Postgres maintenance task failed with “No space left on device”. Docker gives a container only 64 MB of shared memory. It now gets 256 MB. Without this test, it would have shown up after months of use.</p>
+      <details><summary>Show the numbers</summary>
+        <table><thead><tr><th>Sites</th><th>Checks</th><th>Size</th><th>All</th><th>One</th></tr></thead><tbody>
+          <tr><td>5</td><td>100,800</td><td>13 MB</td><td>12 ms</td><td>3 ms</td></tr>
+          <tr><td>50</td><td>1,008,000</td><td>126 MB</td><td>40 ms</td><td>3 ms</td></tr>
+          <tr><td>250</td><td>5,040,000</td><td>631 MB</td><td>144 ms</td><td>2 ms</td></tr>
+        </tbody></table>
+      </details>
+    </div>
+  </div>
+</div></section>
+
+<section class="band hero" id="mistake"><div class="in">
+  <h2>At first, I measured my own test tool</h2>
+  <div class="two">
+    <div>
+      <p style="margin-top:0">The worker seemed to stop at about 440 checks per second. But it was using only 69% of one CPU, so something else had to be the limit.</p>
+      <p>It was the fake site I had built for the test. It ran on a single CPU and was completely full. With four processes instead of one, the worker reached up to 760. The test now records the CPU use of the fake site too.</p>
+    </div>
+    <figure><h3>CPU used at the “limit”, where 100% is one full CPU</h3><div id="cpu"></div><figcaption>Highest value seen, with 100 checks at once.</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="band" id="limits"><div class="in">
+  <h2>What still limits Pulse</h2>
+  <ul>
+    <li><strong>One slow site delays the others,</strong> by up to 5 seconds, because results are saved when the whole batch is done. Scheduling each site on its own would fix it.</li>
+    <li><strong>Only one worker can run.</strong> Two would check every site twice. Postgres can divide the work with <code>FOR UPDATE SKIP LOCKED</code>.</li>
+    <li><strong>The stats are calculated again for every visitor.</strong> That is enough for about 200 open tabs. Caching for a few seconds would be next, but it would show old data without being needed yet.</li>
+    <li><strong>Everything runs on one server.</strong> If it fails, the monitoring stops too, so something outside should check Pulse.</li>
+  </ul>
+  <h3 style="margin-top:40px">Highest load that was still handled, by endpoint</h3>
+  <div class="scroll" style="overflow-x:auto"><table>
+    <thead><tr><th>Endpoint</th><th>Before</th><th>After</th><th>Limited by</th></tr></thead><tbody>
+    <tr><td>Stats of all sites</td><td>4/s</td><td>20–33/s</td><td>Database CPU</td></tr>
+    <tr><td>Stats of one site</td><td>200–290/s</td><td>300/s or more</td><td>Not reached</td></tr>
+    <tr><td>List of sites</td><td>500–700/s</td><td>the same</td><td>API CPU</td></tr>
+    <tr><td>Health check</td><td>2,000/s or more</td><td>the same</td><td>Not reached</td></tr>
+    </tbody></table></div>
+</div></section>
+
+<section class="band field" id="method"><div class="in">
+  <h2>How it was measured</h2>
+  <figure style="margin-top:28px"><div style="overflow-x:auto">
+    <svg viewBox="0 0 900 210" style="min-width:640px" role="img" aria-label="k6 on its own CPUs sends requests to the Pulse API. The API, Postgres and the worker share 2 CPU threads. The worker checks a fake site on other CPUs.">
+      <defs><marker id="a3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="var(--ink)"/></marker></defs>
+      <rect x="215" y="10" width="470" height="150" rx="10" fill="none" stroke="var(--after)" stroke-width="2"/>
+      <g fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5"><rect x="0" y="55" width="110" height="60" rx="6"/><rect x="240" y="55" width="110" height="60" rx="6"/><rect x="395" y="55" width="110" height="60" rx="6"/><rect x="550" y="55" width="110" height="60" rx="6"/><rect x="790" y="55" width="110" height="60" rx="6"/></g>
+      <g stroke="var(--ink)" stroke-width="1.5" marker-end="url(#a3)"><path d="M112 85H236"/><path d="M352 85H391"/><path d="M548 85H509"/><path d="M662 85H786"/></g>
+      <g text-anchor="middle"><text x="55" y="90" class="b">k6</text><text x="295" y="90" class="b">API</text><text x="450" y="90" class="b">Postgres</text><text x="605" y="90" class="b">Worker</text><text x="845" y="90" class="b">Fake site</text>
+      <text x="163" y="76">requests</text><text x="735" y="76">checks</text><text x="450" y="36">Pulse, limited to the planned server</text>
+      <text x="450" y="184" class="s">2 CPU threads of one core</text><text x="55" y="184" class="s">other CPUs</text><text x="845" y="184" class="s">other CPUs</text></g>
+    </svg></div>
+    <figcaption>Load and checks come from separate CPUs, so they don't take power from Pulse. No real site received any load.</figcaption>
+  </figure>
+  <div class="two">
+    <div>
+      <h3>How far to trust the numbers</h3>
+      <p style="margin-top:0">This was a laptop (Intel i5-1245U), not a server. Near a limit, repeated runs differed by 20% or more, so read the results as sizes, not exact values. A real <code>t3.small</code> is probably slower. Prometheus and Grafana were not running.</p>
+      <p>k6 sent a fixed number of requests per second for 8 seconds per level. A fixed rate keeps coming when the server slows down, which makes overload visible.</p>
+    </div>
+    <div>
+      <h3>Run it yourself</h3>
+      <p style="margin-top:0">Needs Docker, Python and openssl.</p>
+      <pre id="cmd">python performance/run.py api
+python performance/run.py worker
+python performance/run.py schedule
+python performance/run.py data</pre>
+      <button id="copy" type="button">Copy commands</button>
+    </div>
+  </div>
+  <p class="soft">The full text is in <a href="https://github.com/DanielPetcov/Pulse/blob/main/docs/performance.md">docs/performance.md</a>.</p>
+</div></section>
+</main>
+
+<script>{
+const $ = (id) => document.getElementById(id);
+
+// Horizontal bars: [label, value, "old" or "", text, optional higher value]
+const bars = (id, rows) => {
+  const max = Math.max(...rows.map((r) => r[4] ?? r[1]));
+  const width = (v) => `calc((100% - 6.5em) * ${v / max})`;
+  $(id).innerHTML = rows.map(([label, value, cls, text, high]) =>
+    `<div class="row"><span>${label}</span><span class="bar"><i class="${cls}" style="width:${width(value)}"></i>` +
+    (high ? `<i class="more" style="width:${width(high - value)}"></i>` : "") + `${text}</span></div>`).join("");
+};
+bars("q24", [["Old query, old index", 207, "old", "207 ms"], ["Old query, new index", 207, "old", "207 ms"], ["New query, old index", 207, "old", "207 ms"], ["New query, new index", 56, "", "56 ms"]]);
+bars("q7", [["Old query, old index", 958, "old", "958 ms"], ["Old query, new index", 978, "old", "978 ms"], ["New query, old index", 391, "old", "391 ms"], ["New query, new index", 381, "", "381 ms"]]);
+bars("w1", [["10 (before)", 89, "old", "about 89"], ["50 (new default)", 452, "", "about 450"], ["100", 628, "", "630–760", 760], ["200", 415, "", "415"]]);
+bars("w2", [["10 (before)", 110, "old", "110 ms"], ["50 (new default)", 108, "", "108 ms"], ["100", 123, "", "123–139 ms", 139], ["200", 436, "", "436 ms"]]);
+bars("cpu", [["Fake site (1 CPU)", 101, "old", "101%"], ["Pulse worker", 69, "", "69%"]]);
+
+const line = (x1, y1, x2, y2, extra = "") => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--line)" ${extra}/>`;
+const text = (x, y, t, cls = "s", anchor = "middle") => `<text x="${x}" y="${y}" class="${cls}" text-anchor="${anchor}">${t}</text>`;
+const path = (pts, color) => `<polyline points="${pts.map((p) => p.join()).join(" ")}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round"/>`;
+const dot = ([x, y], color, tip) => `<g><title>${tip}</title><circle cx="${x}" cy="${y}" r="14" fill="transparent"/><circle cx="${x}" cy="${y}" r="5" fill="${color}" stroke="var(--bg)" stroke-width="2"/></g>`;
+
+const drawHero = (svg) => {
+  const W = svg.clientWidth, H = 330, L = 50, R = 14, T = 26, B = 50;
+  const rates = [2, 5, 10, 20, 40];
+  const before = [218, 2371, 5001, 5001, 5001], after = [47, 32, 33, 28, 2416];
+  const failed = ["", "", "60% failed", "100%", "100%"];
+  const x = (i) => L + 14 + i * (W - L - R - 34) / 4;
+  const y = (v) => T + (H - T - B) * (4 - Math.log10(v)) / 3;
+  const pts = (a) => a.map((v, i) => [x(i), y(v)]);
+  let s = [[10, "10 ms"], [100, "100 ms"], [1000, "1 s"]].map(([v, t]) => line(L, y(v), W - R, y(v)) + text(L - 8, y(v) + 4, t, "s", "end")).join("");
+  s += line(L, y(5000), W - R, y(5000), 'stroke-dasharray="4 4"') + text(L - 8, y(5000) + 4, "5 s", "s", "end");
+  s += path(pts(before), "var(--before)") + path(pts(after), "var(--after)");
+  pts(before).forEach((p, i) => { s += dot(p, "var(--before)", `Before, ${rates[i]} requests/s: ${failed[i] ? failed[i].replace(" failed", "") + " failed" : before[i].toLocaleString("en") + " ms"}`); if (failed[i]) s += text(p[0], p[1] - 14, failed[i], "b"); });
+  pts(after).forEach((p, i) => { s += dot(p, "var(--after)", `After, ${rates[i]} requests/s: ${after[i].toLocaleString("en")} ms`); });
+  s += text(x(0) + 12, y(218) + 14, "218 ms", "b", "start") + text(x(1) - 12, y(2371) - 6, "2.4 s", "b", "end");
+  s += text(x(0), y(47) + 24, "47 ms", "b") + text(x(3), y(28) + 24, "28 ms", "b") + text(x(4) - 12, y(2416) - 5, "2.4 s", "b", "end");
+  rates.forEach((r, i) => { s += text(x(i), H - B + 22, r); });
+  svg.innerHTML = s + text((L + W - R) / 2, H - 6, "Requests per second");
+};
+
+const drawLate = (svg) => {
+  const W = svg.clientWidth, x = (v) => 24 + (v - 30) / 5 * (W - 48);
+  let s = line(x(30), 48, x(35), 48);
+  s += `<rect x="${x(30)}" y="44" width="${x(34.4) - x(30)}" height="8" rx="4" fill="var(--after)" opacity=".35"/>`;
+  [[30, "Goal", "30 s", "var(--ink)"], [31.4, "Median", "31.4 s", "var(--after)"], [33.3, "95% within", "33.3 s", "var(--after)"], [34.4, "Worst", "34.4 s", "var(--before)"]]
+    .forEach(([v, name, t, c], i) => { const a = i ? "middle" : "start"; s += dot([x(v), 48], c, `${name}: ${t}`) + text(i ? x(v) : x(v) - 6, 26, name, "s", a) + text(i ? x(v) : x(v) - 6, 78, t, "b", a); });
+  svg.innerHTML = s;
+};
+
+const drawGrow = (svg) => {
+  const W = svg.clientWidth, H = 300, L = 54, R = 56, T = 20, B = 48;
+  const sites = [5, 50, 250], all = [12, 40, 144], one = [3, 3, 2];
+  const x = (v) => L + v / 250 * (W - L - R), y = (v) => T + (H - T - B) * (1 - v / 150);
+  let s = [0, 50, 100, 150].map((v) => line(L, y(v), W - R, y(v)) + text(L - 8, y(v) + 4, `${v} ms`, "s", "end")).join("");
+  [[all, "var(--after)", "All sites"], [one, "var(--soft)", "One site"]].forEach(([a, c, name]) => {
+    const pts = a.map((v, i) => [x(sites[i]), y(v)]);
+    s += path(pts, c) + pts.map((p, i) => dot(p, c, `${name}, ${sites[i]} sites: ${a[i]} ms`)).join("");
+    s += text(pts[2][0] + 11, pts[2][1] + 4, `${a[2]} ms`, "b", "start");
+  });
+  s += text(x(125) - 14, y(82), "All sites", "b", "end") + text(x(150), y(3) - 12, "One site", "b");
+  [[5, "5"], [50, "50"], [250, "250"]].forEach(([v, t]) => { s += text(x(v), H - B + 22, t); });
+  svg.innerHTML = s + text((L + W - R) / 2, H - 4, "Monitored sites (20,160 checks each)");
+};
+
+[["hero", drawHero], ["late", drawLate], ["grow", drawGrow]].forEach(([id, draw]) => {
+  const ro = new ResizeObserver(() => draw($(id)));
+  ro.observe($(id));
+});
+
+$("copy").addEventListener("click", async () => {
+  let done = "Copied";
+  try { await navigator.clipboard.writeText($("cmd").textContent); } catch { done = "Select the text to copy it"; }
+  $("copy").textContent = done;
+  setTimeout(() => { $("copy").textContent = "Copy commands"; }, 2000);
+});
+}</script>
+</body>
+</html>

@@ -19,7 +19,6 @@ from .repository import WorkerRepository
 
 logger = logging.getLogger("pulse.worker")
 
-MAX_CONCURRENT_CHECKS = 10
 TICK_SECONDS = 1.0
 
 
@@ -82,7 +81,7 @@ def main() -> None:
             open=True,
             check=ConnectionPool.check_connection,
         ) as pool,
-        ThreadPoolExecutor(max_workers=MAX_CONCURRENT_CHECKS) as executor,
+        ThreadPoolExecutor(max_workers=Config.WORKER_CONCURRENCY) as executor,
         create_client() as client,
     ):
         start_http_server(metrics.PORT)

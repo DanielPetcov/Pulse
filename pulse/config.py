@@ -10,6 +10,7 @@ class Config:
     DEBUG = False
     DATABASE_URL = os.environ.get("DATABASE_URL")
     API_TOKEN = os.environ.get("API_TOKEN")
+    WORKER_CONCURRENCY = int(os.environ.get("WORKER_CONCURRENCY", "50"))
 
 
 class DevelopmentConfig(Config):

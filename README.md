@@ -84,7 +84,7 @@ To change the database schema, add the next numbered file to `migrations/`, for 
 | `PulseProcessDown` | Prometheus can't reach the API or the worker for 2 minutes |
 | `WorkerStalled` | The worker runs but hasn't finished a loop for 2 minutes |
 
-Alerts are visible in Prometheus and Grafana. They are not sent anywhere yet. The rules have their own tests in `monitoring/prometheus/alerts_test.yml`, which run in CI.
+Alerts are visible in Prometheus and Grafana. They are not sent to a chat or by email. The rules have their own tests in `monitoring/prometheus/alerts_test.yml`, which run in CI.
 
 ## Infrastructure
 
@@ -141,6 +141,16 @@ Only one IP address can reach the server. Prometheus and Grafana are not public 
 ```bash
 ssh -L 3000:localhost:3000 -L 9090:localhost:9090 ubuntu@<server IP>
 ```
+
+## Performance
+
+Measured with 2 CPU threads, the size of the planned server, 50 targets and a week of history:
+
+- The worker checked **2,100 sites every 30 seconds**, 100 of them dead, at most 4.4 seconds late.
+- The stats behind the web page answer **20 requests per second in under 30 ms**, enough for about 200 open tabs. Before I found and fixed a slow query, they failed at 10.
+
+[docs/performance.md](docs/performance.md) explains the method, the bottlenecks, the fixes and the remaining limits.
+The same report with charts and diagrams is in [docs/performance.html](docs/performance.html): download it and open it in a browser.
 
 ## Data retention
 

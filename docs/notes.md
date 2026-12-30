@@ -2,6 +2,8 @@
 
 ## Does the index help? (step 5.4)
 
+> These numbers are for the first version of the query and index. Both were improved later, see [performance.md](performance.md).
+
 `check_results` has an index on `(target_id, checked_at DESC)`. I ran the stats query from `pulse/checks/repository.py` with `EXPLAIN ANALYZE`, with and without it.
 
 Setup: Postgres 15 in Docker, 10 targets with one check per minute for 7 days (100,800 rows), 24 hour window, `VACUUM ANALYZE` first, 3 runs each.

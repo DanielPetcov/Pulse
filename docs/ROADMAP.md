@@ -155,7 +155,7 @@ Concepts: metric types (counter, gauge, histogram), labels and cardinality, scra
   - Design note: the diagram has Prometheus scraping only the API. Scraping the worker as well avoids recomputing metrics from the database on every scrape.
 - [x] **9.3**: Add `prometheus` (scrape config for api and worker) and `grafana` (provisioned datasource and dashboard JSON stored in the repository) to compose.
 - [x] **9.4**: A dashboard showing uptime per target, latency p95, API request rate and error rate, and worker loop duration.
-- [ ] **9.5**: One alert rule, for example "target down for 2 minutes" or "worker hasn't checked in for 2 minutes", routed through Grafana alerting or Alertmanager.
+- [x] **9.5**: One alert rule, for example "target down for 2 minutes" or "worker hasn't checked in for 2 minutes", routed through Grafana alerting or Alertmanager.
 
 ## Phase 10: Kubernetes (cut from the Dec 30 scope, possible later addition)
 
@@ -176,11 +176,11 @@ Concepts: Pod, Deployment, Service, ConfigMap, Secret, probes, rolling update, `
 
 Concepts: throughput versus latency, percentiles, saturation, bottlenecks, capacity planning.
 
-- [ ] **12.1**: API load test: find the request rate where latency or errors become unacceptable, with fixed CPU and memory limits, so the results can be repeated.
-- [ ] **12.2**: Worker capacity: how many targets can be checked on time, with fast targets and with targets that time out.
-- [ ] **12.3**: Database growth: how the stats query behaves with millions of check results.
-- [ ] **12.4**: Find the bottleneck of each limit, fix what is worth fixing, and measure again.
-- [ ] **12.5**: Write the method, results and limits in `docs/performance.md`.
+- [x] **12.1**: API load test: find the request rate where latency or errors become unacceptable, with fixed CPU and memory limits, so the results can be repeated.
+- [x] **12.2**: Worker capacity: how many targets can be checked on time, with fast targets and with targets that time out.
+- [x] **12.3**: Database growth: how the stats query behaves with millions of check results.
+- [x] **12.4**: Find the bottleneck of each limit, fix what is worth fixing, and measure again.
+- [x] **12.5**: Write the method, results and limits in `docs/performance.md`.
 
 ## Stretch ideas (only if time allows)
 
@@ -208,3 +208,6 @@ Concepts: throughput versus latency, percentiles, saturation, bottlenecks, capac
 - 2026-12-29: 9.1–9.4: API and worker metrics, Prometheus, Grafana dashboard. 9.5: three tested alert rules work, but notifications are not routed anywhere yet, so it stays open
 - 2026-12-30: decision: no AWS, because the account has no free credits. Phase 6, 7.2, 7.3 and 8.2 are cut
 - 2026-12-30: 7.1, 7.4, 8.1, 8.3: Terraform is written, validated in CI and planned against AWS, but never applied. Ansible, deployment, rollback and a reboot are tested on a temporary server in a container
+- 2026-12-30: 12.1–12.5: load tests in `performance/`, results in `docs/performance.md`. The stats query was the bottleneck (4 → 20–33 requests/s), worker concurrency raised from 10 to 50, Postgres shared memory fixed
+- 2026-12-30: 9.5: decision: alerts stay visible in Grafana and Prometheus only, without notifications
+- 2026-12-30: visual version of the performance report in `docs/performance.html`

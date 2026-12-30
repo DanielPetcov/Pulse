@@ -1,0 +1,48 @@
+# Limits everything to the planned server: 2 virtual CPUs and 2 GB of memory.
+# On the test laptop, CPUs 0 and 1 are two threads of one core, which is also
+# what 2 vCPUs of a t3.small are. The fake site and k6 use other CPUs.
+name: pulse-perf
+
+services:
+  web:
+    cpuset: "0,1"
+    mem_limit: 512m
+    ports: !override
+      - "127.0.0.1:18000:8000"
+
+  worker:
+    cpuset: "0,1"
+    mem_limit: 256m
+    networks: [pulse_net, sites_net]
+    volumes:
+      # Trust the fake site's certificate, only in this test
+      - ./performance/.work/cert.pem:/opt/venv/lib/python3.12/site-packages/certifi/cacert.pem:ro
+
+  migrate:
+    cpuset: "0,1"
+
+  db:
+    cpuset: "0,1"
+    mem_limit: 512m
+
+  # Stands in for the monitored sites, so no real site gets any load.
+  site:
+    image: python:3.12-slim
+    command: python /site/fake_site.py
+    cpuset: "4-7"
+    volumes:
+      - ./performance/fake_site.py:/site/fake_site.py:ro
+      - ./performance/.work:/work:ro
+    networks:
+      sites_net:
+        aliases: [site.test]
+
+networks:
+  # The worker refuses private addresses, and it is tested unchanged, so this
+  # isolated network uses a range that counts as public. It is a retired
+  # range (RFC 7526), and "internal" keeps the traffic on this machine.
+  sites_net:
+    internal: true
+    ipam:
+      config:
+        - subnet: 192.88.99.0/24

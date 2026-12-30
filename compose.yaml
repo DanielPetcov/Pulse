@@ -27,6 +27,7 @@ services:
       dockerfile: Dockerfile
     command: python -m pulse.worker
     environment:
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-50}
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
     depends_on:
       migrate:
@@ -59,6 +60,9 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    # Postgres shares memory between processes for parallel work. Docker's
+    # default of 64 MB is too small for that once the history has grown.
+    shm_size: 256m
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
